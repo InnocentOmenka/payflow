@@ -1,51 +1,90 @@
 # PayFlow current development handoff
 
-Updated 2026-11-15 after documentation recovery. This replaces the stale Slice3-in-progress handoff; the historical sequence is preserved in [chapter00](00-development-history-and-audit.md), not treated as current work.
+Updated 2026-11-16 after Milestone 5C's passed single-payment audit and Milestone 5D
+commit preparation. HEAD remains b32244f. Kubernetes source and chapters15–24 are
+uncommitted; do not stage/commit/push until the reviewed list is approved.
 
-## Committed baseline and completed work
+## Current observed state
 
-HEAD is d01c43d (authenticated Gateway Payment routing). Membership administration is committed at 85445ae, lifecycle integration at c9b5661, tenant ownership at c3d8099, Gateway foundation at bf589bc. The complete 23-commit history is indexed in chapter00. Earlier status saying 'tenant authorization not implemented / Payment denied' is superseded.
+Docker context desktop-linux; kubectl context docker-desktop; namespace payflow;
+node desktop-control-plane Ready, Kubernetes v1.36.1. All five Deployments run exactly
+one Ready Pod from imported :local images with imagePullPolicy Never. Exact-image
+command-overridden preflights succeeded without executing Java. No host Java services
+were running at activation/audit. No Notification or HPA is deployed.
 
-Implemented/tested: payment create/read with canonical idempotency, transaction/outbox, Kafka/Processor outcomes, Payment terminal result, Ledger, durable signed webhook code/config projection, strict JWT security, platform membership administration/audit, Merchant resolver, portal tenant isolation and Gateway forwarding. Latest user confirmed live Postman creation/retrieval/replay/conflict/auth/validation. Dated concrete payment/event/journal evidence is in [chapter12](12-gateway-testing-and-postman.md).
+| Service | Cluster HTTP | Responsibility |
+| --- | --- | --- |
+| api-gateway | 8080 | Public JWT validation and exact Payment routes |
+| merchant-service | 8086 | Payment machine-token membership resolver; default webhook secret adapter unavailable |
+| payment-service | 8081 | Authenticated merchant-owned API, initiated outbox and terminal result consumer |
+| transaction-processor | none | Simulated processing, result outbox; no Service/HTTP probes |
+| ledger-service | 8083 | Result receipts and balanced capture journals |
 
-## Uncommitted containerization: exactly seven files
+Gateway upstream: http://payment-service:8081. Payment Merchant URL:
+http://merchant-service:8086. PostgreSQL: host.docker.internal:5432 with separate
+existing service database names. Kafka bootstrap/advertised endpoint: kafka:29092.
+Secret backend-local exists with database-username/database-password and
+payment-service-client-secret. No Secret values are in manifests or notes.
+Issuer remains http://localhost:8180/realms/payflow; Pod JWKS/token transport uses
+host.docker.internal:8180. Machine issuance/Merchant resolution passed in Payment Pod.
 
-```text
-.dockerignore
-services/api-gateway/Dockerfile
-services/merchant-service/Dockerfile
-services/payment-service/Dockerfile
-services/transaction-processor/Dockerfile
-services/transaction-processor/pom.xml
-services/ledger-service/Dockerfile
-```
+## One approved payment, complete
 
-All five :local images built/inspected ARM64, UID/GID 10001, java -jar entrypoint, read-only JAR. Processor has no HTTP port. Focused reactor 357 tests passed, zero failures/errors/skips; no dedicated Processor tests. No newly built application image has run and no PayFlow Kubernetes Deployment has been created. [Docker chapter](05-docker-and-containerization.md) contains sizes, Dockerfile interpretation and exact commands.
+Payment 8810ac87-1143-4c9d-a100-8b42f319c577, reference K8S-E2E-20261116-001,
+merchant MER-DEV-MEMBERSHIP-001, NGN 10. User reported initial PENDING from Postman.
+Read-only audit observed SUCCESSFUL, one idempotency record, both outboxes PUBLISHED,
+one Processor result, matching consumer receipts and one POSTED PAYMENT_CAPTURE journal.
+Debit NGN 10 account1001, credit NGN 10 account2001, difference zero, exactly two lines.
+All three consumer groups lag zero; no duplicate persisted processing/journal.
+See [chapter24](24-single-payment-e2e-verification.md) for exact SQL, IDs and timestamps.
+No extra payment or replay was sent by Codex. Do not repeat this test as setup.
 
-## Documentation versus other existing changes
+No per-payment success lines exist in inspected logs; correlation relies on durable
+records and timestamps. Authenticated human GET for this new payment was left to
+Postman; do not present SQL results as a captured authenticated API GET.
 
-Only files under docs/learning-notes/ were modified in recovery. The seven packaging files, existing .idea/compiler.xml, .idea/encodings.xml, AGENTS.md, untracked docs/ and frontend/ were preserved. The recovery originally preserved the learning-note ignore rule. The subsequent approved review removed only that root rule and stages these notes with the seven packaging files; no force-add is needed. Review the staged diff. Commit/push still await approval.
+## Infrastructure and critical limitations
 
-## Environment and blockers
+Existing application PostgreSQL/Kafka were never restarted/recreated by these tasks.
+After the Mac restart, only the two existing identity containers were explicitly
+started (DB readiness first), preserving the named volume, realm/users/clients.
+Keycloak import logged existing realm skipped. Only the missing socat bridge was
+recreated; Kafka Service/kafka remained unchanged. Read-only Kafka metadata/reconnect
+checks passed 4/4. Exact recovery and IDs/start times are in chapter20.
 
-- User confirms Docker Desktop Kubernetes v1.36.1 Ready and namespace payflow exists. Cluster readiness is not application deployment.
-- Keep existing Compose PostgreSQL, Kafka and Keycloak untouched. Kafka active /tmp/kafka-logs is outside named-volume /var/lib/kafka/data. Do not recreate/restart it while solving networking.
-- Pod localhost is not host localhost. Kafka external advertised localhost:9092 needs a safe reachable metadata/listener design; host.docker.internal bootstrap alone does not fix it.
-- Preserve issuer http://localhost:8180/realms/payflow while configuring reachable JWKS/token transport URLs. Keycloak is host-loopback published; Pod reachability is unverified. Never weaken issuer/audience validation or reimport the realm.
-- Payment/Processor have unsafe concurrent outbox polling. One active publisher each, across old host/new cluster processes and rollout overlap. No HPA for those services yet.
-- Notification remains runtime-deferred; local migration002 was previously unapplied. Tests prove implementation in disposable infrastructure, not local delivery readiness.
-- Dedicated probe endpoints are security-denied; Processor has no HTTP server. Runtime probes and resource budgets need approved deployment implementation.
+Kafka active logDir /tmp/kafka-logs is still outside expected named-volume mount
+/var/lib/kafka/data. Never recreate/restart broker as incidental setup; durable storage
+requires separately reviewed preservation work. Bridge --rm/no restart means it may
+vanish after Desktop/host restarts. Verify it before assuming Kafka is broken.
 
-## Next milestone proposal, awaiting review/approval
+Payment/Processor outbox polling has no cross-instance claims. Keep ONE active publisher
+each across hosts/Pods, and Merchant at one in this local deployment. Recreate avoids
+ordinary rollout overlap but is not fencing against failed nodes/force deletion.
+Never force-delete a publisher Pod and assume it stopped. No Payment/Processor HPA.
 
-Resolve safe dependency connectivity/preservation; create minimal manifests for the five application images with private runtime secrets and controlled single-publisher handover; prove one authenticated cluster payment and balanced journal. Then validate Metrics Server and demonstrate Gateway-only HPA with bounded k6 GET traffic through a load-balanced in-cluster Service. See [chapter13](13-kubernetes-preparation.md). Do not deploy, run application images, migrate data or start another milestone just because documentation is complete.
+Default root health is the allowed HTTP probe path; TCP liveness avoids dependency-
+outage restart loops. Processor Running/Ready alone does not prove worker readiness:
+use startup/assignment logs, group lag and database evidence. Resource budgets are
+initial, not throughput evidence. Shared DB Secret and local :local tags are development
+choices, not production IAM/immutable registry/secret-manager guarantees.
 
-## Safe resume inspection
+## Resume and review boundary
+
+Read [final review](25-kubernetes-final-review.md) before staging. It enumerates each
+allowed file and every excluded IDE/AGENTS/frontend/Postman/root-handoff change.
+Index is empty unless the user subsequently approved staging; inspect it again.
+No broad git add ., git add -A or directory-wide docs staging.
+
+Read-only resume:
 
 ```sh
-git status --short
-git log -5 --oneline
-git diff -- services/transaction-processor/pom.xml
+git status --short --untracked-files=all
+git diff --cached --name-only
+kubectl --context docker-desktop -n payflow get deployments,pods,services,hpa
 ```
 
-Read the learning-note [index](README.md) and [validation record](VALIDATION.md) first. No credentials or tokens need to be printed to resume. Do not repeat completed live payment tests or run destructive infrastructure commands as setup.
+Private Postman GET uses http://localhost:18080 (restart only the loopback port-forward
+if needed). Never print tokens or use machine/admin tokens for human Payment routes.
+Metrics Server/Gateway-only HPA/bounded authenticated GET k6 are possible next work,
+but are not approved by this commit-preparation milestone. Notification, frontend,
+provider settlement, cloud deployment and unrelated features remain out of scope.

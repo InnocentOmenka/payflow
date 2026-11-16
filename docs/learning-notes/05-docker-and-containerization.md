@@ -143,7 +143,7 @@ docker build --progress=plain -f services/ledger-service/Dockerfile -t payflow-l
 docker image inspect payflow-api-gateway:local --format 'User={{.Config.User}} Entry={{json .Config.Entrypoint}} Ports={{json .Config.ExposedPorts}} Size={{.Size}}'
 ```
 
-The seven uncommitted packaging files are `.dockerignore`, these five Dockerfiles and Processor POM. Documentation changes are separate. The subsequent approved review removes only the learning-note Git exclusion so the notes can be staged with this milestone.
+The seven packaging files are `.dockerignore`, these five Dockerfiles and Processor POM. They and the recovered notes were committed/pushed as b32244f after approved removal of only the learning-note Git exclusion. The subsequent [node image import](15-kubernetes-image-import-and-network-diagnostics.md) copied these existing images without rebuilding or starting applications.
 
 ## Compose preservation and current limitations
 

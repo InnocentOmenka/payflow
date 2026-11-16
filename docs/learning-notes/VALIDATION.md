@@ -1,5 +1,12 @@
 # Documentation validation and coverage record
 
+> Current review: the original recovery results below are historical. Chapters15–24
+> subsequently document image/network preparation, identity recovery, Secret
+> provisioning, five application Deployments and the one successful NGN 10 payment.
+> See [Milestone 5D final review](25-kubernetes-final-review.md) for current validation,
+> exact proposed staging scope and remaining limitations. No new commit is approved.
+
+
 Recovery date: 2026-11-15. Source baseline: HEAD d01c43d plus existing uncommitted containerization. Only docs/learning-notes/ is writable scope for this task. This file records documentation validation, not a fresh application test run, live realm audit, or Kubernetes deployment.
 
 ## Coverage matrix
@@ -7,7 +14,7 @@ Recovery date: 2026-11-15. Source baseline: HEAD d01c43d plus existing uncommitt
 | Topic | Recovered note | Evidence / completion boundary |
 | --- | --- | --- |
 | History and sequence | [00-development-history-and-audit.md](00-development-history-and-audit.md) | All23 reachable commits; local work separately dated |
-| Java21 / types / annotations | [02-java-fundamentals.md](02-java-fundamentals.md) | Actual DTO/entity/interface/status examples |
+| Java 21 / types / annotations | [02-java-fundamentals.md](02-java-fundamentals.md) | Actual DTO/entity/interface/status examples |
 | Environment / service architecture | [01-development-environment.md](01-development-environment.md) | Current modules, ports, infrastructure and safe boundaries |
 | Spring Boot / DI / MVC / filters | [03-spring-boot-fundamentals.md](03-spring-boot-fundamentals.md) | Current entry points, merchant boundary and proxy behavior |
 | Maven reactor / scopes / packaging | [04-maven-and-dependency-management.md](04-maven-and-dependency-management.md) | Previously empty chapter recovered; actual Processor fix |
@@ -97,3 +104,21 @@ No application tests/builds/live requests were executed for this documentation t
 ## Subsequent milestone staging review
 
 The user authorized tracking and staging the notes. The root `.gitignore` learning-notes exclusion and its obsolete personal-notes comment were removed; `.git/info/exclude` has no active rules, no core.excludesFile is configured, and the default global Git ignore file is absent. All other repository ignore rules remain intact. The approved staged scope is these 18 documents, the seven existing containerization files, and `.gitignore`. No force-add, application execution, infrastructure change, commit or push is authorized by this staging review.
+
+## 2026-11-16 preparation follow-up
+
+The original 18-document recovery and 26-file milestone are committed/pushed as b32244f. A nineteenth chapter now records five imported/verified ARM64 CRI images, one restricted diagnostic Pod and its actual output: 13 top-level probes (8 pass, 5 fail), including three expected missing Service DNS names, failed direct Kafka INTERNAL access, and a nested external advertised-localhost failure. PostgreSQL passed TCP/protocol only; Keycloak passed public discovery/JWKS, not authenticated token issuance. Both temporary Pods were cleaned up. No application workloads/Services/EndpointSlices/Secrets were created and no existing dependencies restarted. Current note changes await review and are not committed. Detailed evidence, exact Pod configuration and limitations are in [chapter15](15-kubernetes-image-import-and-network-diagnostics.md).
+
+Preparation documentation checks passed: 19 notes, 174 resolved local links, 45 exact existing source excerpts, valid captured JSON output, clean whitespace/fences and no JWT/private-key/development-password patterns. Ruby’s installed YAML parser verified that chapter15’s YAML reconstructs the exact submitted Pod JSON including its complete Python command. No application test/build was rerun. git diff --check passed; no files were staged.
+
+## Kafka networking Milestone 2 — 2026-11-16
+
+Added only three Kafka networking source files (guarded helper start script, ExternalName Service YAML, metadata-only Python probe) and chapter16. One new non-root Docker bridge and Service/kafka remain intentionally. Restricted Pod payflow-kafka-readiness exited0 with 4/4 checks passing, including actual metadata reconnect to advertised kafka:29092, and was deleted. Original dependency IDs/start times were checked unchanged; /tmp/kafka-logs remains the active directory. No application Deployment, EndpointSlice or Secret was created, no data/topic/offset changed and no commit/push occurred. Prior preparation failures in chapter15 remain dated evidence, superseded only for the tested new path. See [full current evidence](16-kafka-networking-bridge.md).
+
+Milestone 2 final checks passed: 20 notes, 182 local links, 48 exact source excerpts including all three operational files, shell syntax, Python AST, ExternalName YAML assertions, recorded 4/4 result, whitespace and credential-pattern scan. No Maven/application tests were run for this Kafka-only task. No files staged.
+
+## Gateway-only Milestone 3 — 2026-11-16
+
+Created only Deployment/api-gateway and Service/api-gateway from two locally/client/server-validated manifests. One cached ARM64 image runs with pull policy Never, UID 10001, read-only root and ephemeral tmp. Rollout 1/1 Ready, zero restarts; Service endpoint, root health, existing host Payment health and public JWKS reachable from the actual Pod. Seven read-only health/denial GETs returned expected 200/401 statuses. Startup had a transient connection-refused probe event before Tomcat opened; it recovered without restart. Authenticated Payment GET remains explicitly unverified pending existing private Postman PKCE login; no tokens were exported/logged and no payment was created. Original dependency IDs/start times and host Java PIDs remain unchanged. Full evidence/manifests are in [chapter17](17-gateway-kubernetes-deployment.md). Nothing staged/committed/pushed.
+
+Gateway Milestone 3 consistency checks passed: 21 learning notes, 193 local links, 50 exact source excerpts, local YAML parsing plus client/server dry runs, image/replica/issuer/audience/upstream/probe/Service assertions, whitespace and credential-pattern scans. git diff --check passed. No application code or existing infrastructure configuration changed; nothing staged. Authenticated read-only proxy verification remains pending private user login and is not counted as passed.

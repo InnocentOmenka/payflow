@@ -2,7 +2,9 @@
 
 ## What is complete versus planned
 
-**Complete:** five Java 21 images built/inspected, focused 357-test reactor passed, executable Processor packaging fixed. **User-confirmed local platform:** Docker Desktop Kubernetes v1.36.1 Ready, namespace payflow exists. **Not completed:** application Deployments/Services, Pod-to-host runtime connectivity, cluster payment end-to-end verification, Metrics Server validation, k6 execution or Gateway HPA demonstration. No application container from these images has been started. This document is a proposal, not a deployment record.
+**Current result (2026-11-16):** five imported Java 21 images have passed exact imagePullPolicy Never preflights and now run as five 1/1 Ready Kubernetes Deployments. Kafka INTERNAL networking uses the additive bridge and ExternalName Service/kafka, verified metadata/reconnect 4/4. The four existing databases are reachable/authenticated; each application connected with no pending migrations. Secret backend-local was provisioned privately, Keycloak issuer was preserved, and Payment's machine-token/Merchant resolver path passed. Gateway routes to Kubernetes Payment. One approved NGN 10 payment is SQL-audited SUCCESSFUL with one balanced journal and zero consumer lag. See [recovery](20-safe-infrastructure-recovery.md), [activation](23-controlled-backend-activation.md) and [payment audit](24-single-payment-e2e-verification.md).
+
+**Still deferred:** Metrics Server/k6/HPA, Notification runtime and production hardening. Payment/Processor remain single-publisher; Kafka storage risk remains unresolved. The 357-test build count below is historical evidence from containerization, not a fresh test run. The conceptual preparation material below records the original decisions, with current configuration identified explicitly.
 
 ## Docker, Kubernetes, and cloud platforms
 
@@ -26,7 +28,7 @@ EKS and GKE offer managed Kubernetes in AWS/Google Cloud. The providers operate 
 
 ConfigMaps/Secrets should override existing Spring properties, not rebuild images for every URL. No populated Secret manifests or .env files belong in Git. Gateway only requires JWT/upstream settings, not DB credentials. Payment's machine client additionally needs PAYFLOW_PAYMENT_SERVICE_SECRET privately.
 
-## Actual configuration changes needed later
+## Actual deployed configuration
 
 
 Source: [services/api-gateway/src/main/resources/application.yml](../../services/api-gateway/src/main/resources/application.yml) (lines 9–18; excerpt).
@@ -46,21 +48,21 @@ Source: [services/api-gateway/src/main/resources/application.yml](../../services
 ```
 
 
-For in-cluster applications, Gateway's PAYFLOW_PAYMENT_SERVICE_URL becomes http://payment-service:8081 and Payment's PAYFLOW_MERCHANT_BASE_URL becomes http://merchant-service:8086. This DNS is proposed; no Services exist yet. All applications must listen on Pod interfaces rather than inherit a host-only launch setting.
+Gateway PAYFLOW_PAYMENT_SERVICE_URL is http://payment-service:8081 and Payment PAYFLOW_MERCHANT_BASE_URL is http://merchant-service:8086. Both ClusterIP Services are deployed and verified. HTTP applications listen on Pod interfaces; Processor is a non-HTTP worker and has no Service.
 
-Initially keep existing DB/broker/identity containers outside Kubernetes. A candidate JDBC URL is jdbc:postgresql://host.docker.internal:5432/payflow_payment (other databases retain their names), supplied as SPRING_DATASOURCE_URL with private username/password. Host reachability must be verified from the eventual Pods, not assumed from a host curl. Docker documents [host.docker.internal](https://docs.docker.com/desktop/features/networking/networking-how-tos/); exact cluster/network behavior remains untested.
+Initially keep existing DB/broker/identity containers outside Kubernetes. A candidate JDBC URL is jdbc:postgresql://host.docker.internal:5432/payflow_payment (other databases retain their names), supplied as SPRING_DATASOURCE_URL with private username/password. Initial Pod testing proved TCP/protocol reachability; chapters22/23 subsequently validated credentials against all four databases and actual application JDBC startup. Docker documents [host.docker.internal](https://docs.docker.com/desktop/features/networking/networking-how-tos/); actual local Pod connectivity is now verified; cloud networking remains outside scope.
 
 ## Preserve Kafka before solving networking
 
 [docker-compose.yml](../../docker-compose.yml) publishes external 9092 and advertises `INTERNAL://kafka:29092,EXTERNAL://localhost:9092`. Bootstrap is only the first connection: broker metadata returns the advertised address. A Pod bootstrapping host.docker.internal:9092 will later connect to its own localhost9092 and fail. Docker DNS kafka:29092 is not automatically reachable through Kubernetes DNS, and 29092 is not host-published.
 
-The prior broker admin inspection reported **active logDir /tmp/kafka-logs** while the named-volume mount is **/var/lib/kafka/data**. Do not recreate/restart Kafka or change Compose as a side effect of deployment. A separately reviewed preservation/network plan is required. One candidate is an additive TCP bridge to the existing internal listener plus resolvable advertised kafka:29092, without replacing the broker; it is **not implemented or approved here**. ExternalName alone neither rewrites Kafka metadata nor exposes an unpublished port.
+The prior broker admin inspection reported **active logDir /tmp/kafka-logs** while the named-volume mount is **/var/lib/kafka/data**. Do not recreate/restart Kafka or change Compose as a side effect of deployment. The subsequent approved Milestone 2 implemented an additive TCP bridge to the existing internal listener and an ExternalName alias, without replacing the broker. Advertised kafka:29092 reconnect passed. ExternalName alone neither rewrites Kafka metadata nor exposes an unpublished port; the bridge supplies transport. Storage preservation remains unresolved despite working networking.
 
 ## Preserve OAuth issuer while changing transport reachability
 
 [docker-compose.keycloak.yml](../../docker-compose.keycloak.yml) configures KC_HOSTNAME http://localhost:8180 and loopback-only host publishing. Existing tokens and membership issuer identity use http://localhost:8180/realms/payflow. Keep PAYFLOW_JWT_ISSUER exactly that value while configuring a **reachable** PAYFLOW_JWT_JWK_SET_URI. Payment can separately override PAYFLOW_TOKEN_URI for machine-token HTTP transport.
 
-The decoder explicitly accepts separate issuer/JWKS configuration and still checks JwtIssuerValidator. Do not set expected issuer to an internal hostname, disable validation, edit memberships, or reimport Keycloak to solve a network issue. Loopback-bound Keycloak reachability from Pods is a blocker to test; it is not proven by the image build. No realm repair is authorized by this chapter.
+The decoder explicitly accepts separate issuer/JWKS configuration and still checks JwtIssuerValidator. Do not set expected issuer to an internal hostname, disable validation, edit memberships, or reimport Keycloak to solve a network issue. The 2026-11-16 Pod verified public discovery/JWKS through host.docker.internal:8180; Payment machine-token issuance and Merchant resolution were subsequently verified from Payment Pod in chapter23. This evidence comes from the diagnostic, not the image build. No realm repair is authorized by this chapter.
 
 ## Replicas, rollout, startup and probes
 
@@ -70,13 +72,13 @@ Dependencies must be reachable first; then Merchant resolver, Payment, Processor
 
 Root GET /actuator/health is permitted. Prior health-group subpaths returned 401; they are not immediately usable kubelet HTTP probes. Initial HTTP startup/readiness can use root health, with dependency-independent TCP liveness; Gateway root health does not prove Payment connectivity. Processor needs a deliberate non-HTTP check or a separately approved observability addition. Do not make a DB outage trigger liveness restart loops.
 
-Initial **unmeasured** budgets from the audit: Gateway CPU 250m/memory 384Mi requests, CPU 1/memory 768Mi limits; other four CPU 250m/memory 512Mi requests, CPU 1/memory 1Gi limits. Tune after actual measurements, accounting for Docker Desktop's previously observed roughly 8 GiB allocation and dependency usage. These are suggestions, not manifests or capacity guarantees.
+Actual manifests use CPU 250m/memory 384Mi requests and CPU 1/memory 768Mi limits for all five applications, with 64Mi/128Mi ephemeral-storage requests/limits and bounded /tmp. JVM MaxRAMPercentage is 65. These remain initial, unmeasured budgets, not capacity guarantees. The larger 512Mi/1Gi backend preparation suggestion was not adopted. Tune only after measurements and resource review.
 
 ## Safe access and later scaling demonstration
 
-Use private ClusterIP Services. A future loopback port-forward to host 18080 avoids conflicting with the host Gateway 8080; do not expose internal resolver/management routes publicly. A port-forward of a Service selects one backing Pod, so it is suitable for manual verification but **not** a Gateway multi-replica load-distribution demonstration.
+Use private ClusterIP Services. The loopback port-forward to host 18080 avoids conflicting with the host Gateway 8080; do not expose internal resolver/management routes publicly. A port-forward of a Service selects one backing Pod, so it is suitable for manual verification but **not** a Gateway multi-replica load-distribution demonstration.
 
-Phases requiring future approval/work:
+Phases 1–3 are completed with the evidence above; phases 4–6 remain future approval/work:
 
 1. Verify cluster and Pod-to-host DB/JWKS/Kafka reachability without replacing dependencies.
 2. Create minimal manifests/secrets/probes and controlled single-instance application handover.
