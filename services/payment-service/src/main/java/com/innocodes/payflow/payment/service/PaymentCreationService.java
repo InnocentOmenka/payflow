@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Service
@@ -47,7 +48,7 @@ public class PaymentCreationService {
     ) {
         UUID paymentId = UUID.randomUUID();
         UUID eventId = UUID.randomUUID();
-        Instant createdAt = Instant.now();
+        Instant createdAt = databaseTimestamp(Instant.now());
 
         Payment payment = new Payment(
                 paymentId,
@@ -106,5 +107,10 @@ public class PaymentCreationService {
                 savedPayment.getStatus(),
                 savedPayment.getCreatedAt()
         );
+    }
+
+    // Keep in-memory responses and event timestamps equal to PostgreSQL TIMESTAMPTZ values.
+    static Instant databaseTimestamp(Instant timestamp) {
+        return timestamp.truncatedTo(ChronoUnit.MICROS);
     }
 }

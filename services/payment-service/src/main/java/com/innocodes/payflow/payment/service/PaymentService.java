@@ -69,6 +69,14 @@ public class PaymentService {
                 request.merchantId(),
                 request.reference()
         )) {
+            // Another request may have committed after the first idempotency lookup.
+            Optional<IdempotencyRecord> concurrentRecord =
+                    idempotencyRecordRepository.findByMerchantIdAndIdempotencyKey(
+                            request.merchantId(), idempotencyKey
+                    );
+            if (concurrentRecord.isPresent()) {
+                return resolveExistingRequest(concurrentRecord.get(), requestHash);
+            }
             throw new PaymentReferenceConflictException(
                     "A payment with this reference already exists for this merchant"
             );

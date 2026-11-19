@@ -1,5 +1,6 @@
 package com.innocodes.payflow.payment.service;
 
+import com.innocodes.payflow.contracts.payment.PaymentInitiatedEvent;
 import com.innocodes.payflow.payment.dto.request.CreatePaymentRequest;
 import com.innocodes.payflow.payment.dto.response.PaymentResponse;
 import com.innocodes.payflow.payment.exception.IdempotencyKeyConflictException;
@@ -29,13 +30,19 @@ import com.innocodes.payflow.payment.repository.OutboxEventRepository;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest(properties = {
-        "payflow.outbox.publisher.enabled=false"
+        "payflow.outbox.publisher.enabled=false",
+        "spring.kafka.listener.auto-startup=false",
+        "spring.kafka.admin.auto-create=false",
+        "spring.kafka.bootstrap-servers=127.0.0.1:1"
 })
 @Testcontainers
 class PaymentServiceIntegrationTest {
@@ -56,6 +63,9 @@ class PaymentServiceIntegrationTest {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private JsonMapper jsonMapper;
     @Autowired
     private OutboxEventRepository outboxEventRepository;
 
@@ -121,6 +131,14 @@ class PaymentServiceIntegrationTest {
     }
 
     @Test
+    void shouldNormalizeNanosecondTimestampToDatabasePrecision() {
+        Instant source = Instant.parse("2026-11-19T20:45:10.438806142Z");
+
+        assertEquals(Instant.parse("2026-11-19T20:45:10.438806Z"),
+                PaymentCreationService.databaseTimestamp(source));
+    }
+
+    @Test
     void shouldReturnSamePaymentWhenRequestIsRetried() {
         // Arrange
         CreatePaymentRequest request = new CreatePaymentRequest(
@@ -145,6 +163,16 @@ class PaymentServiceIntegrationTest {
         // Assert
         assertEquals(firstResponse.paymentId(), retryResponse.paymentId());
         assertEquals(firstResponse.createdAt(), retryResponse.createdAt());
+        assertEquals(0, firstResponse.createdAt().getNano() % 1_000);
+        assertEquals(firstResponse.createdAt(), paymentRepository.findById(
+                UUID.fromString(firstResponse.paymentId())).orElseThrow().getCreatedAt());
+        assertEquals(firstResponse.createdAt(), idempotencyRecordRepository
+                .findByMerchantIdAndIdempotencyKey(request.merchantId(), "integration-key-002")
+                .orElseThrow().getCreatedAt());
+        OutboxEvent event = outboxEventRepository.findAll().getFirst();
+        assertEquals(firstResponse.createdAt(), event.getCreatedAt());
+        assertEquals(firstResponse.createdAt(), jsonMapper.readValue(
+                event.getPayload(), PaymentInitiatedEvent.class).occurredAt());
         assertEquals(1, paymentRepository.count());
         assertEquals(1, idempotencyRecordRepository.count());
         assertEquals(1, outboxEventRepository.count());

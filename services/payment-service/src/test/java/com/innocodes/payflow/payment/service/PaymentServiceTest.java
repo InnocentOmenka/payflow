@@ -261,6 +261,42 @@ class PaymentServiceTest {
     }
 
     @Test
+    void shouldReplayWhenConcurrentRequestCommitsBeforeReferenceCheck() {
+        String requestHash = paymentRequestHasher.hash(request);
+        UUID paymentId = UUID.randomUUID();
+        Instant createdAt = Instant.parse("2026-11-19T20:45:10.438806Z");
+        IdempotencyRecord record = new IdempotencyRecord(
+                UUID.randomUUID(), MERCHANT_ID, IDEMPOTENCY_KEY, requestHash, paymentId, createdAt);
+        Payment payment = new Payment(paymentId, MERCHANT_ID, REFERENCE, request.amount(),
+                request.currency(), request.description(), PaymentStatus.PENDING, createdAt);
+
+        when(idempotencyRecordRepository.findByMerchantIdAndIdempotencyKey(MERCHANT_ID, IDEMPOTENCY_KEY))
+                .thenReturn(Optional.empty(), Optional.of(record));
+        when(paymentRepository.existsByMerchantIdAndReference(MERCHANT_ID, REFERENCE)).thenReturn(true);
+        when(paymentRepository.findByIdAndMerchantId(paymentId, MERCHANT_ID)).thenReturn(Optional.of(payment));
+
+        PaymentResponse response = paymentService.initiatePayment(request, IDEMPOTENCY_KEY);
+
+        assertEquals(paymentId.toString(), response.paymentId());
+        assertEquals(createdAt, response.createdAt());
+        verifyNoInteractions(paymentCreationService);
+    }
+
+    @Test
+    void shouldRejectDifferentRequestWhenConcurrentKeyAppearsBeforeReferenceCheck() {
+        IdempotencyRecord record = new IdempotencyRecord(
+                UUID.randomUUID(), MERCHANT_ID, IDEMPOTENCY_KEY, "different-request-hash",
+                UUID.randomUUID(), Instant.now());
+        when(idempotencyRecordRepository.findByMerchantIdAndIdempotencyKey(MERCHANT_ID, IDEMPOTENCY_KEY))
+                .thenReturn(Optional.empty(), Optional.of(record));
+        when(paymentRepository.existsByMerchantIdAndReference(MERCHANT_ID, REFERENCE)).thenReturn(true);
+
+        assertThrows(IdempotencyKeyConflictException.class,
+                () -> paymentService.initiatePayment(request, IDEMPOTENCY_KEY));
+        verifyNoInteractions(paymentCreationService);
+    }
+
+    @Test
     void shouldRejectBlankIdempotencyKey() {
 
         CreatePaymentRequest request = new CreatePaymentRequest(
