@@ -35,3 +35,5 @@ separate PostgreSQL volume and Redis. The Gateway routes platform requests to it
 ClusterIP service. The existing merchant payment lifecycle remains separate.
 The fake provider persists its simulated state in the wallet database; it is not a
 real provider. See the [verification report](../implementation/final-report.md).
+
+See [wallet service packages](wallet-service-packages.md) for responsibilities and the refactoring review.

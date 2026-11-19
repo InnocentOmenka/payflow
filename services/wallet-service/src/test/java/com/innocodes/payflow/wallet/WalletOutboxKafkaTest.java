@@ -1,5 +1,7 @@
 package com.innocodes.payflow.wallet;
 
+import com.innocodes.payflow.wallet.outbox.WalletOutboxPublisher;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.*;
