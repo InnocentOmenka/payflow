@@ -1,0 +1,33 @@
+# Optional local-only stack; not run automatically and no changes to existing dependencies.
+name: payflow2-observability
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    user: "${PAYFLOW_METRICS_UID:?Supply token file owner UID}:${PAYFLOW_METRICS_GID:?Supply token file owner GID}"
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=128m"]
+    ports: ['127.0.0.1:9091:9090']
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./.local-private:/run/payflow:ro
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.retention.time=24h', '--storage.tsdb.path=/tmp/prometheus']
+    mem_limit: 256m
+  grafana:
+    image: grafana/grafana:13.3.1
+    ports: ['127.0.0.1:3001:3000']
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Supply local admin name}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Supply local admin password}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_PLUGINS_PREINSTALL_AUTO_UPDATE: 'false'
+    volumes:
+      - ./infra/observability/grafana-datasources.yml:/etc/grafana/provisioning/datasources/payflow.yml:ro
+      - ./infra/observability/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/payflow.yml:ro
+      - ./infra/observability/payflow-dashboard.json:/var/lib/grafana/dashboards/payflow.json:ro
+    mem_limit: 256m
+  otel:
+    image: otel/opentelemetry-collector:0.165.0
+    ports: ['127.0.0.1:4318:4318']
+    volumes: ['./infra/observability/otel-collector.yml:/etc/otelcol/config.yaml:ro']
+    command: ['--config=/etc/otelcol/config.yaml']
+    mem_limit: 192m

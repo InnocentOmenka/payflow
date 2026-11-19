@@ -1,0 +1,13 @@
+# Review-only patch. Provision wallet-provider-test Secret securely before use.
+# Before changing provider mode, ensure no unfinished simulated funding/withdrawals.
+spec:
+  template:
+    spec:
+      containers:
+        - name: wallet-service
+          env:
+            - {name: PAYFLOW_PROVIDER_MODE, value: paystack-test}
+            - {name: PAYSTACK_TRANSFERS_ENABLED, value: 'false'}
+            - {name: PAYSTACK_TEST_SECRET_KEY, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: secret-key}}}
+            - {name: PAYSTACK_WEBHOOK_SIGNING_SECRET, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: signing-secret}}}
+            - {name: PAYSTACK_INTEGRATION_ID, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: integration-id}}}

@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: gateway
+    metrics_path: /actuator/prometheus
+    authorization: {type: Bearer, credentials_file: /tokens/token}
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: {names: [payflow]}
+        selectors: [{role: pod, label: 'app.kubernetes.io/name=api-gateway'}]
+    relabel_configs:
+      - {source_labels: [__meta_kubernetes_pod_container_port_name], regex: http, action: keep}
+      - {source_labels: [__meta_kubernetes_pod_ready], regex: 'true', action: keep}
+      - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+  - job_name: wallet
+    metrics_path: /actuator/prometheus
+    authorization: {type: Bearer, credentials_file: /tokens/token}
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: {names: [payflow2]}
+        selectors: [{role: pod, label: 'app=wallet-service'}]
+    relabel_configs:
+      - {source_labels: [__meta_kubernetes_pod_container_port_name], regex: http, action: keep}
+      - {source_labels: [__meta_kubernetes_pod_ready], regex: 'true', action: keep}
+      - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+  - job_name: kafka-consumer-groups
+    static_configs: [{targets: ['kafka-exporter:9308']}]

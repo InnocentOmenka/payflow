@@ -1,0 +1,95 @@
+# Local isolated wallet database/Redis; existing dependency containers are preserved.
+# Never apply recursively to infra/kubernetes: legacy publisher/image constraints remain.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payflow2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wallet-service
+  namespace: payflow2
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels: {app: wallet-service}
+  template:
+    metadata:
+      labels: {app: wallet-service}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: wallet-service
+          image: payflow-wallet-service:integration-r2
+          imagePullPolicy: Never
+          ports: [{name: http, containerPort: 8087}]
+          env:
+            - {name: WALLET_DATABASE_URL, value: 'jdbc:postgresql://wallet-db:5432/payflow_wallet'}
+            - {name: REDIS_HOST, value: redis}
+            - {name: REDIS_PORT, value: '6379'}
+            - {name: REDIS_COMMAND_TIMEOUT, value: '1s'}
+            - {name: REDIS_CONNECT_TIMEOUT, value: '1s'}
+            - {name: PAYFLOW_REDIS_RECOVERY_REQUIRED, value: 'true'}
+            - {name: PAYFLOW_REDIS_RECOVERY_SECONDS, value: '3600'}
+            - {name: PAYFLOW_JWT_ISSUER, value: 'http://localhost:8180/realms/payflow2'}
+            - {name: PAYFLOW_JWT_JWK_SET_URI, value: 'http://host.docker.internal:8180/realms/payflow2/protocol/openid-connect/certs'}
+            - {name: PAYFLOW_PROVIDER_MODE, value: fake}
+            - {name: PAYFLOW_RATE_LIMIT_ENABLED, value: 'true'}
+            - {name: WALLET_OUTBOX_ENABLED, value: 'true'}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: 'kafka:29092'}
+            - {name: SPRING_KAFKA_TEMPLATE_OBSERVATION_ENABLED, value: 'true'}
+            - {name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY, value: '1.0'}
+            - {name: MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT, value: 'http://jaeger:4318/v1/traces'}
+            - {name: JAVA_TOOL_OPTIONS, value: '-XX:MaxRAMPercentage=65.0'}
+            - name: WALLET_DATABASE_USERNAME
+              valueFrom: {secretKeyRef: {name: wallet-runtime, key: database-username}}
+            - name: WALLET_DATABASE_PASSWORD
+              valueFrom: {secretKeyRef: {name: wallet-runtime, key: database-password}}
+          resources:
+            requests: {cpu: 250m, memory: 384Mi}
+            limits: {cpu: '1', memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            timeoutSeconds: 5
+            failureThreshold: 90
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            timeoutSeconds: 5
+            failureThreshold: 6
+            periodSeconds: 10
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wallet-service
+  namespace: payflow2
+spec:
+  selector: {app: wallet-service}
+  ports: [{name: http, port: 8087, targetPort: http}]
+  type: ClusterIP

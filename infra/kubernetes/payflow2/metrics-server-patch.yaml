@@ -1,0 +1,10 @@
+# Local Docker Desktop: tolerate brief node scheduling stalls without restarting the addon.
+spec:
+  template:
+    spec:
+      containers:
+        - name: metrics-server
+          livenessProbe:
+            timeoutSeconds: 5
+          readinessProbe:
+            timeoutSeconds: 5

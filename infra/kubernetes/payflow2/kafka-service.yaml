@@ -1,0 +1,8 @@
+# Advertised broker metadata uses kafka:29092; this alias is needed in the wallet namespace too.
+apiVersion: v1
+kind: Service
+metadata: {name: kafka, namespace: payflow2}
+spec:
+  type: ExternalName
+  externalName: host.docker.internal
+  ports: [{name: kafka, port: 29092, protocol: TCP}]

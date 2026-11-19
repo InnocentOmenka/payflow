@@ -6,6 +6,10 @@ spring:
       server:
         webmvc:
           routes:
+            - id: wallet-platform
+              uri: ${PAYFLOW_WALLET_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/platform/**
             - id: payment-create
               uri: ${PAYFLOW_PAYMENT_SERVICE_URL:http://localhost:8081}
               predicates:
@@ -16,6 +20,12 @@ spring:
               predicates:
                 - Path=/api/v1/payments/{paymentId}
                 - Method=GET
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: ${REDIS_COMMAND_TIMEOUT:500ms}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
   http:
     clients:
       connect-timeout: ${PAYFLOW_GATEWAY_CONNECT_TIMEOUT:2s}
@@ -35,11 +45,48 @@ server:
   port: ${GATEWAY_SERVER_PORT:8080}
 
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  health:
+    redis:
+      enabled: ${PAYFLOW_RATE_LIMIT_ENABLED:false}
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
   endpoint:
     health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: ${PAYFLOW_GATEWAY_READINESS_INDICATORS:readinessState}
       show-details: never
       show-components: never
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
+
+payflow:
+  redis:
+    recovery-required: ${PAYFLOW_REDIS_RECOVERY_REQUIRED:false}
+    recovery-seconds: ${PAYFLOW_REDIS_RECOVERY_SECONDS:3600}
+  diagnostics:
+    enabled: ${PAYFLOW_DIAGNOSTICS_ENABLED:false}
+  platform:
+    issuer: ${PAYFLOW_PLATFORM_ISSUER:http://localhost:8280/realms/payflow2}
+    jwks: ${PAYFLOW_PLATFORM_JWKS:http://localhost:8280/realms/payflow2/protocol/openid-connect/certs}
+  rate-limit:
+    enabled: ${PAYFLOW_RATE_LIMIT_ENABLED:false}
+
+logging:
+  structured:
+    format:
+      console: logstash

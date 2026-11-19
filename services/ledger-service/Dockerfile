@@ -9,6 +9,8 @@ COPY pom.xml pom.xml
 COPY shared/event-contracts/pom.xml shared/event-contracts/pom.xml
 COPY shared/webhook-support/pom.xml shared/webhook-support/pom.xml
 COPY shared/security-support/pom.xml shared/security-support/pom.xml
+COPY shared/traffic-support/pom.xml shared/traffic-support/pom.xml
+COPY services/wallet-service/pom.xml services/wallet-service/pom.xml
 COPY services/api-gateway/pom.xml services/api-gateway/pom.xml
 COPY services/merchant-service/pom.xml services/merchant-service/pom.xml
 COPY services/payment-service/pom.xml services/payment-service/pom.xml
@@ -31,7 +33,7 @@ RUN groupadd --gid 10001 payflow \
        --no-create-home --shell /usr/sbin/nologin payflow
 
 COPY --from=build --chmod=0444 \
-    /workspace/services/ledger-service/target/ledger-service-1.0.0-SNAPSHOT.jar \
+    /workspace/services/ledger-service/target/ledger-service-1.0.0-SNAPSHOT-exec.jar \
     /app/app.jar
 
 USER 10001:10001

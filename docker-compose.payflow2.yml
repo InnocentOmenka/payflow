@@ -1,0 +1,56 @@
+# Independent opt-in developer stack. Never use this file to recreate legacy infrastructure.
+name: payflow2
+services:
+  wallet-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: payflow_wallet
+      POSTGRES_USER: ${WALLET_DATABASE_USERNAME:?Supply local database user}
+      POSTGRES_PASSWORD: ${WALLET_DATABASE_PASSWORD:?Supply local database password}
+    ports: ['127.0.0.1:5544:5432']
+    volumes: [wallet-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d payflow_wallet']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    command: ['redis-server', '--maxmemory', '128mb', '--maxmemory-policy', 'noeviction', '--save', '', '--appendonly', 'no']
+    ports: ['127.0.0.1:6380:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 2s
+      retries: 20
+  identity-db:
+    image: postgres:17.6
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${PAYFLOW2_IDENTITY_DB_PASSWORD:?Supply isolated identity database password}
+    volumes: [identity-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U keycloak -d keycloak']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  identity:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${PAYFLOW2_IDENTITY_DB_PASSWORD}
+      KC_HOSTNAME: http://localhost:8280
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${PAYFLOW2_ADMIN_USERNAME:?Supply isolated admin user}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PAYFLOW2_ADMIN_PASSWORD:?Supply isolated admin password}
+    ports: ['127.0.0.1:8280:8080']
+    volumes: ['./infra/keycloak/payflow2-realm.json:/opt/keycloak/data/import/payflow2-realm.json:ro']
+    depends_on:
+      identity-db:
+        condition: service_healthy
+volumes:
+  wallet-data:
+  identity-data:

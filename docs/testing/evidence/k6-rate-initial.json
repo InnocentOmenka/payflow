@@ -1,0 +1,134 @@
+{
+  "scenario": "rate",
+  "metrics": {
+    "payflow_rate_limited": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 91,
+        "rate": 16.058814547811252
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      }
+    },
+    "payflow_instance_requests{instance:api-gateway-7889cffc6b-gg962}": {
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 71,
+        "rate": 12.529404757083505
+      }
+    },
+    "checks": {
+      "values": {
+        "rate": 0.965,
+        "passes": 193,
+        "fails": 7
+      },
+      "thresholds": {
+        "rate>0.99": {
+          "ok": false
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_duration": {
+      "contains": "time",
+      "values": {
+        "med": 140.8839585,
+        "max": 1625.469584,
+        "p(95)": 1312.7350069,
+        "p(99)": 1623.2197865800001,
+        "avg": 278.488410115,
+        "min": 4.156917
+      },
+      "type": "trend"
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 193,
+        "rate": 0.035,
+        "passes": 7
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": false
+        }
+      }
+    },
+    "payflow_read_accepted": {
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        },
+        "count<=110": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 102,
+        "rate": 17.999989932711514
+      }
+    },
+    "payflow_instance_requests": {
+      "values": {
+        "count": 200,
+        "rate": 35.294097907277475
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "payflow_instance_requests{instance:api-gateway-7889cffc6b-whvcg}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 64,
+        "rate": 11.294111330328793
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "values": {
+        "count": 200,
+        "rate": 35.294097907277475
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "payflow_instance_requests{instance:api-gateway-7889cffc6b-p26hq}": {
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 65,
+        "rate": 11.470581819865181
+      }
+    }
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 5666.669836
+  }
+}

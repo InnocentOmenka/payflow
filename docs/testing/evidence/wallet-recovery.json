@@ -1,0 +1,25 @@
+{
+  "transactions": [
+    {
+      "kind": "FUNDING",
+      "status": "SUCCESSFUL",
+      "simulated": true
+    },
+    {
+      "kind": "WITHDRAWAL",
+      "status": "FAILED",
+      "simulated": true
+    }
+  ],
+  "balances": {
+    "AVAILABLE": 1000,
+    "RESERVED": 0,
+    "PENDING": 0
+  },
+  "journals": 3,
+  "debits": 1200,
+  "credits": 1200,
+  "funding_journals": 1,
+  "outbox_published": 6,
+  "outbox_pending": 0
+}

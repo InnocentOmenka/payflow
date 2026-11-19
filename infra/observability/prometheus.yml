@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: wallet-platform
+    metrics_path: /api/v1/platform/metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/payflow/metrics-token
+    static_configs:
+      - targets: ['host.docker.internal:8087']

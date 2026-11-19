@@ -51,6 +51,18 @@
 !services/transaction-processor/Dockerfile
 !services/ledger-service/Dockerfile
 
+!shared/traffic-support/
+!shared/traffic-support/pom.xml
+!shared/traffic-support/src/
+!shared/traffic-support/src/main/
+!shared/traffic-support/src/main/**
+!services/wallet-service/
+!services/wallet-service/pom.xml
+!services/wallet-service/src/
+!services/wallet-service/src/main/
+!services/wallet-service/src/main/**
+!services/wallet-service/Dockerfile
+
 # Defense in depth: never send credentials, local state, or build outputs.
 **/.git
 **/.git/**

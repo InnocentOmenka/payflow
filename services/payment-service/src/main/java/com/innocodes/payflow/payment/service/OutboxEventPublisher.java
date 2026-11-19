@@ -40,12 +40,11 @@ public class OutboxEventPublisher {
         this.kafkaTemplate = kafkaTemplate;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @Scheduled(fixedDelay = 1000)
     public void publishPendingEvents() {
         List<OutboxEvent> pendingEvents =
-                outboxEventRepository.findTop100ByStatusOrderByCreatedAtAsc(
-                        OutboxEventStatus.PENDING
-                );
+                outboxEventRepository.claimPending();
 
         for (OutboxEvent event : pendingEvents) {
             try {

@@ -1,0 +1,37 @@
+# Strategic merge into the existing deployment. Replica count remains owned by its HPA.
+spec:
+  template:
+    spec:
+      containers:
+        - name: api-gateway
+          image: payflow-api-gateway:integration-r2
+          imagePullPolicy: Never
+          env:
+            - {name: PAYFLOW_WALLET_SERVICE_URL, value: 'http://wallet-service.payflow2.svc.cluster.local:8087'}
+            - {name: PAYFLOW_PLATFORM_ISSUER, value: 'http://localhost:8180/realms/payflow2'}
+            - {name: PAYFLOW_PLATFORM_JWKS, value: 'http://host.docker.internal:8180/realms/payflow2/protocol/openid-connect/certs'}
+            - {name: REDIS_HOST, value: redis.payflow2.svc.cluster.local}
+            - {name: REDIS_PORT, value: '6379'}
+            - {name: REDIS_COMMAND_TIMEOUT, value: '1s'}
+            - {name: REDIS_CONNECT_TIMEOUT, value: '1s'}
+            - {name: PAYFLOW_REDIS_RECOVERY_REQUIRED, value: 'true'}
+            - {name: PAYFLOW_REDIS_RECOVERY_SECONDS, value: '3600'}
+            - {name: PAYFLOW_RATE_LIMIT_ENABLED, value: 'true'}
+            - {name: PAYFLOW_DIAGNOSTICS_ENABLED, value: 'true'}
+            - {name: PAYFLOW_GATEWAY_READINESS_INDICATORS, value: 'readinessState,redis'}
+            - {name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY, value: '1.0'}
+            - {name: MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT, value: 'http://jaeger.payflow2.svc.cluster.local:4318/v1/traces'}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            timeoutSeconds: 5
+          livenessProbe:
+            $patch: replace
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6

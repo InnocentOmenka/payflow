@@ -1,0 +1,692 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "metrics-discovery",
+        "namespace": "payflow2"
+      }
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRole",
+      "metadata": {
+        "name": "payflow2-metrics-discovery"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "pods"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "RoleBinding",
+      "metadata": {
+        "name": "payflow2-metrics-discovery",
+        "namespace": "payflow"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "metrics-discovery",
+          "namespace": "payflow2"
+        }
+      ],
+      "roleRef": {
+        "kind": "ClusterRole",
+        "name": "payflow2-metrics-discovery",
+        "apiGroup": "rbac.authorization.k8s.io"
+      }
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "RoleBinding",
+      "metadata": {
+        "name": "payflow2-metrics-discovery",
+        "namespace": "payflow2"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "metrics-discovery",
+          "namespace": "payflow2"
+        }
+      ],
+      "roleRef": {
+        "kind": "ClusterRole",
+        "name": "payflow2-metrics-discovery",
+        "apiGroup": "rbac.authorization.k8s.io"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "metrics-config",
+        "namespace": "payflow2"
+      },
+      "data": {
+        "prometheus.yml": "global:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: gateway\n    metrics_path: /actuator/prometheus\n    authorization: {type: Bearer, credentials_file: /tokens/token}\n    kubernetes_sd_configs:\n      - role: pod\n        namespaces: {names: [payflow]}\n        selectors: [{role: pod, label: 'app.kubernetes.io/name=api-gateway'}]\n    relabel_configs:\n      - {source_labels: [__meta_kubernetes_pod_container_port_name], regex: http, action: keep}\n      - {source_labels: [__meta_kubernetes_pod_ready], regex: 'true', action: keep}\n      - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}\n  - job_name: wallet\n    metrics_path: /actuator/prometheus\n    authorization: {type: Bearer, credentials_file: /tokens/token}\n    kubernetes_sd_configs:\n      - role: pod\n        namespaces: {names: [payflow2]}\n        selectors: [{role: pod, label: 'app=wallet-service'}]\n    relabel_configs:\n      - {source_labels: [__meta_kubernetes_pod_container_port_name], regex: http, action: keep}\n      - {source_labels: [__meta_kubernetes_pod_ready], regex: 'true', action: keep}\n      - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}\n  - job_name: kafka-consumer-groups\n    static_configs: [{targets: ['kafka-exporter:9308']}]\n",
+        "refresh.py": "\"\"\"Pod-only metrics token refresh: Secret environment input, no credential output.\"\"\"\nimport json, os, tempfile, time, urllib.parse, urllib.request\nwhile True:\n    try:\n        body=urllib.parse.urlencode({'grant_type':'client_credentials','client_id':'payflow-observability','client_secret':os.environ['METRICS_CLIENT_SECRET']}).encode()\n        with urllib.request.urlopen(urllib.request.Request('http://host.docker.internal:8180/realms/payflow2/protocol/openid-connect/token',data=body),timeout=5) as response:\n            token=json.load(response)\n        with tempfile.NamedTemporaryFile(mode='w',dir='/tokens',delete=False) as target:\n            target.write(token['access_token']);name=target.name\n        os.replace(name,'/tokens/token')\n        time.sleep(max(5,int(token['expires_in'])-30))\n    except Exception:\n        print('Protected metrics token temporarily unavailable',flush=True);time.sleep(5)\n"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "grafana-config",
+        "namespace": "payflow2"
+      },
+      "data": {
+        "datasources.yml": "apiVersion: 1\ndatasources:\n  - {name: PayFlow Prometheus, uid: payflow-prometheus, type: prometheus, access: proxy, url: 'http://prometheus:9090', isDefault: true, editable: false}\n  - {name: PayFlow Traces, uid: payflow-jaeger, type: jaeger, access: proxy, url: 'http://jaeger:16686', editable: false}\n",
+        "dashboards.yml": "apiVersion: 1\nproviders:\n  - name: PayFlow\n    folder: PayFlow\n    type: file\n    options:\n      path: /var/lib/grafana/dashboards\n",
+        "payflow.json": "{\n  \"title\": \"PayFlow wallet platform\",\n  \"uid\": \"payflow2\",\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"HTTP p95\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"histogram_quantile(0.95, sum by(le) (rate(http_server_requests_seconds_bucket[5m])))\"\n        }\n      ],\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"payflow-prometheus\"\n      }\n    },\n    {\n      \"id\": 2,\n      \"title\": \"HTTP errors\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 8,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum(rate(http_server_requests_seconds_count{status=~\\\"5..\\\"}[5m]))\"\n        }\n      ],\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"payflow-prometheus\"\n      }\n    },\n    {\n      \"id\": 3,\n      \"title\": \"Wallet outcomes\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 16,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum by(status) (rate(payflow_wallet_transactions_total[5m]))\"\n        }\n      ],\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"payflow-prometheus\"\n      }\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Guardian decisions\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 24,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum by(decision) (rate(payflow_risk_decisions_total[5m]))\"\n        }\n      ],\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"payflow-prometheus\"\n      }\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Hikari active\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 32,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"hikaricp_connections_active\"\n        }\n      ],\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"payflow-prometheus\"\n      }\n    },\n    {\n      \"id\": 6,\n      \"title\": \"JVM memory\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 40,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum(jvm_memory_used_bytes)\"\n        }\n      ],\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"payflow-prometheus\"\n      }\n    }\n  ],\n  \"time\": {\n    \"from\": \"now-1h\",\n    \"to\": \"now\"\n  },\n  \"refresh\": \"15s\"\n}\n"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "jaeger-config",
+        "namespace": "payflow2"
+      },
+      "data": {
+        "config.yml": "service:\n  extensions: [jaeger_storage, jaeger_query, healthcheckv2]\n  pipelines:\n    traces:\n      receivers: [otlp]\n      processors: [batch]\n      exporters: [jaeger_storage_exporter]\nextensions:\n  healthcheckv2:\n    use_v2: true\n    http:\n      endpoint: 0.0.0.0:13133\n  jaeger_query:\n    storage: {traces: memory}\n  jaeger_storage:\n    backends:\n      memory:\n        memory: {max_traces: 2000}\nreceivers:\n  otlp:\n    protocols:\n      http: {endpoint: '0.0.0.0:4318'}\nprocessors:\n  batch: {}\nexporters:\n  jaeger_storage_exporter: {trace_storage: memory}\n"
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "prometheus",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "prometheus"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "prometheus"
+            }
+          },
+          "spec": {
+            "securityContext": {
+              "runAsUser": 10001,
+              "runAsGroup": 10001,
+              "runAsNonRoot": true,
+              "fsGroup": 10001,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "automountServiceAccountToken": true,
+            "containers": [
+              {
+                "name": "prometheus",
+                "image": "prom/prometheus:v3.16.0",
+                "ports": [
+                  {
+                    "name": "http",
+                    "containerPort": 9090
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "48Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "256Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "args": [
+                  "--config.file=/config/prometheus.yml",
+                  "--storage.tsdb.path=/data",
+                  "--storage.tsdb.retention.time=3h"
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "config",
+                    "mountPath": "/config",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "data",
+                    "mountPath": "/data"
+                  },
+                  {
+                    "name": "tokens",
+                    "mountPath": "/tokens",
+                    "readOnly": true
+                  }
+                ],
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/-/ready",
+                    "port": 9090
+                  },
+                  "periodSeconds": 5,
+                  "timeoutSeconds": 3
+                }
+              },
+              {
+                "name": "token-refresh",
+                "image": "python:3.13-alpine",
+                "ports": [],
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "48Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "48Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "command": [
+                  "python",
+                  "/config/refresh.py"
+                ],
+                "env": [
+                  {
+                    "name": "METRICS_CLIENT_SECRET",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "name": "observability-runtime",
+                        "key": "metrics-client-secret"
+                      }
+                    }
+                  }
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "config",
+                    "mountPath": "/config",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "tokens",
+                    "mountPath": "/tokens"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "config",
+                "configMap": {
+                  "name": "metrics-config"
+                }
+              },
+              {
+                "name": "data",
+                "emptyDir": {
+                  "sizeLimit": "256Mi"
+                }
+              },
+              {
+                "name": "tokens",
+                "emptyDir": {
+                  "medium": "Memory",
+                  "sizeLimit": "1Mi"
+                }
+              }
+            ],
+            "serviceAccountName": "metrics-discovery"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "prometheus",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "selector": {
+          "app": "prometheus"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 9090,
+            "targetPort": 9090
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "grafana",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "grafana"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "grafana"
+            }
+          },
+          "spec": {
+            "securityContext": {
+              "runAsUser": 10001,
+              "runAsGroup": 10001,
+              "runAsNonRoot": true,
+              "fsGroup": 10001,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "name": "grafana",
+                "image": "grafana/grafana:13.3.1",
+                "ports": [
+                  {
+                    "name": "http",
+                    "containerPort": 3000
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "48Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "768Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "env": [
+                  {
+                    "name": "GF_SECURITY_ADMIN_USER",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "name": "observability-runtime",
+                        "key": "grafana-user"
+                      }
+                    }
+                  },
+                  {
+                    "name": "GF_SECURITY_ADMIN_PASSWORD",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "name": "observability-runtime",
+                        "key": "grafana-password"
+                      }
+                    }
+                  },
+                  {
+                    "name": "GF_USERS_ALLOW_SIGN_UP",
+                    "value": "false"
+                  },
+                  {
+                    "name": "GF_PLUGINS_PREINSTALL_DISABLED",
+                    "value": "true"
+                  },
+                  {
+                    "name": "GF_PLUGINS_PREINSTALL_AUTO_UPDATE",
+                    "value": "false"
+                  }
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "config",
+                    "mountPath": "/etc/grafana/provisioning/datasources/payflow.yml",
+                    "subPath": "datasources.yml",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "config",
+                    "mountPath": "/etc/grafana/provisioning/dashboards/payflow.yml",
+                    "subPath": "dashboards.yml",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "config",
+                    "mountPath": "/var/lib/grafana/dashboards/payflow.json",
+                    "subPath": "payflow.json",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/grafana"
+                  },
+                  {
+                    "name": "tmp",
+                    "mountPath": "/tmp"
+                  }
+                ],
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/api/health",
+                    "port": 3000
+                  },
+                  "periodSeconds": 5,
+                  "timeoutSeconds": 3
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "config",
+                "configMap": {
+                  "name": "grafana-config"
+                }
+              },
+              {
+                "name": "data",
+                "emptyDir": {
+                  "sizeLimit": "256Mi"
+                }
+              },
+              {
+                "name": "tmp",
+                "emptyDir": {
+                  "sizeLimit": "32Mi"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "grafana",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "selector": {
+          "app": "grafana"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 3000,
+            "targetPort": 3000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "jaeger",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "jaeger"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "jaeger"
+            }
+          },
+          "spec": {
+            "securityContext": {
+              "runAsUser": 10001,
+              "runAsGroup": 10001,
+              "runAsNonRoot": true,
+              "fsGroup": 10001,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "name": "jaeger",
+                "image": "jaegertracing/jaeger:2.23.0",
+                "ports": [
+                  {
+                    "name": "query",
+                    "containerPort": 16686
+                  },
+                  {
+                    "name": "otlp",
+                    "containerPort": 4318
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "48Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "256Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "args": [
+                  "--config",
+                  "/config/config.yml"
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "config",
+                    "mountPath": "/config",
+                    "readOnly": true
+                  }
+                ],
+                "readinessProbe": {
+                  "tcpSocket": {
+                    "port": 16686
+                  },
+                  "periodSeconds": 5
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "config",
+                "configMap": {
+                  "name": "jaeger-config"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "jaeger",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "selector": {
+          "app": "jaeger"
+        },
+        "ports": [
+          {
+            "name": "query",
+            "port": 16686,
+            "targetPort": 16686
+          },
+          {
+            "name": "otlp",
+            "port": 4318,
+            "targetPort": 4318
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "kafka-exporter",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "kafka-exporter"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "kafka-exporter"
+            }
+          },
+          "spec": {
+            "securityContext": {
+              "runAsUser": 10001,
+              "runAsGroup": 10001,
+              "runAsNonRoot": true,
+              "fsGroup": 10001,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "name": "kafka-exporter",
+                "image": "danielqsj/kafka-exporter:v1.11.0",
+                "ports": [
+                  {
+                    "name": "http",
+                    "containerPort": 9308
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "48Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "96Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "args": [
+                  "--kafka.server=kafka.payflow.svc.cluster.local:29092",
+                  "--kafka.version=4.0.0"
+                ],
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/metrics",
+                    "port": 9308
+                  },
+                  "periodSeconds": 15,
+                  "timeoutSeconds": 8
+                }
+              }
+            ],
+            "volumes": []
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "kafka-exporter",
+        "namespace": "payflow2"
+      },
+      "spec": {
+        "selector": {
+          "app": "kafka-exporter"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 9308,
+            "targetPort": 9308
+          }
+        ]
+      }
+    }
+  ]
+}

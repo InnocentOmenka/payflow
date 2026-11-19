@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: wallet-001
+      author: payflow
+      changes:
+        - sqlFile:
+            path: schema.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+  - changeSet:
+      id: wallet-002-payouts
+      author: payflow
+      changes:
+        - sqlFile:
+            path: payouts.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+  - changeSet:
+      id: wallet-003-durable-simulator
+      author: payflow
+      changes:
+        - sqlFile:
+            path: simulator.sql
+            relativeToChangelogFile: true
+            splitStatements: true

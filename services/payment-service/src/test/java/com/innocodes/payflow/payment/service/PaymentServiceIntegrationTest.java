@@ -65,6 +65,23 @@ class PaymentServiceIntegrationTest {
     @Autowired
     private IdempotencyRecordRepository idempotencyRecordRepository;
 
+    @Autowired private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    @Test void pendingOutboxClaimsCannotOverlapAcrossPublishers() throws Exception {
+        java.util.UUID id=java.util.UUID.randomUUID();
+        outboxEventRepository.save(new OutboxEvent(id,"PAYMENT",java.util.UUID.randomUUID(),"PaymentInitiated","{}",java.time.Instant.now()));
+        var held=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);
+        try(var executor=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()){
+            var first=executor.submit(()->new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status->{
+                var claimed=outboxEventRepository.claimPending();assertEquals(1,claimed.size());held.countDown();
+                try {assertTrue(release.await(5,TimeUnit.SECONDS));} catch(InterruptedException e){throw new RuntimeException(e);}return claimed.size();
+            }));
+            assertTrue(held.await(5,TimeUnit.SECONDS));
+            var second=new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status->outboxEventRepository.claimPending());
+            assertTrue(second.isEmpty());release.countDown();assertEquals(1,first.get(5,TimeUnit.SECONDS));
+        }
+    }
+
     @BeforeEach
     void cleanDatabase() {
         outboxEventRepository.deleteAll();

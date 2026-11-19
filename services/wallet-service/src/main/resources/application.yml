@@ -1,0 +1,80 @@
+server:
+  port: ${WALLET_SERVER_PORT:8087}
+  shutdown: graceful
+spring:
+  application:
+    name: wallet-service
+  datasource:
+    url: ${WALLET_DATABASE_URL:jdbc:postgresql://localhost:5544/payflow_wallet}
+    username: ${WALLET_DATABASE_USERNAME:}
+    password: ${WALLET_DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+  liquibase:
+    change-log: classpath:db/changelog/master.yaml
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: ${REDIS_COMMAND_TIMEOUT:500ms}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${WALLET_JWT_ISSUER:${PAYFLOW_JWT_ISSUER:http://localhost:8280/realms/payflow2}}
+          jwk-set-uri: ${WALLET_JWT_JWKS:${PAYFLOW_JWT_JWK_SET_URI:http://localhost:8280/realms/payflow2/protocol/openid-connect/certs}}
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db,redis
+logging:
+  structured:
+    format:
+      console: logstash
+payflow:
+  redis:
+    recovery-required: ${PAYFLOW_REDIS_RECOVERY_REQUIRED:false}
+    recovery-seconds: ${PAYFLOW_REDIS_RECOVERY_SECONDS:3600}
+  rate-limit:
+    enabled: ${PAYFLOW_RATE_LIMIT_ENABLED:true}
+  audience: ${PAYFLOW_WALLET_AUDIENCE:payflow-wallet-api}
+  cors-origins: ${PAYFLOW_CORS_ORIGINS:http://localhost:5173}
+  provider:
+    mode: ${PAYFLOW_PROVIDER_MODE:fake}
+    transfers-enabled: ${PAYSTACK_TRANSFERS_ENABLED:false}
+    secret-key: ${PAYSTACK_TEST_SECRET_KEY:}
+    signing-secret: ${PAYSTACK_WEBHOOK_SIGNING_SECRET:}
+    integration-id: ${PAYSTACK_INTEGRATION_ID:}
+  outbox:
+    enabled: ${WALLET_OUTBOX_ENABLED:false}

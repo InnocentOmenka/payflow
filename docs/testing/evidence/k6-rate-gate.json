@@ -1,0 +1,272 @@
+{
+  "mode": "rate-limit",
+  "metrics": {
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.8813958199999996,
+        "min": 0.068292,
+        "med": 0.242042,
+        "max": 11.844375,
+        "p(95)": 5.531629499999999,
+        "p(99)": 9.647140089999997
+      }
+    },
+    "iteration_duration": {
+      "contains": "time",
+      "values": {
+        "max": 2893.967793,
+        "p(95)": 1363.2890717999985,
+        "p(99)": 2878.0661880899997,
+        "avg": 293.90139448499986,
+        "min": 6.3215,
+        "med": 148.129771
+      },
+      "type": "trend"
+    },
+    "vus": {
+      "values": {
+        "value": 10,
+        "min": 10,
+        "max": 10
+      },
+      "type": "gauge",
+      "contains": "default"
+    },
+    "payflow_instance_requests{instance:api-gateway-865cd56ff8-cwgxc}": {
+      "values": {
+        "count": 79,
+        "rate": 13.403067168613319
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_reqs": {
+      "contains": "default",
+      "values": {
+        "rate": 33.93181561674258,
+        "count": 200
+      },
+      "type": "counter"
+    },
+    "http_req_tls_handshaking": {
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "max": 0,
+        "p(95)": 0,
+        "p(99)": 0,
+        "avg": 0,
+        "min": 0
+      },
+      "type": "trend"
+    },
+    "http_req_failed": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 200
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "payflow_rate_limited": {
+      "values": {
+        "count": 92,
+        "rate": 15.608635183701587
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 2.0818964550000003,
+        "min": 0.087834,
+        "med": 0.6363544999999999,
+        "max": 28.085333,
+        "p(95)": 8.5125497,
+        "p(99)": 19.091520839999983
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "max": 10,
+        "value": 10,
+        "min": 10
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 234800,
+        "rate": 39835.95153405579
+      }
+    },
+    "payflow_instance_requests{instance:api-gateway-865cd56ff8-sn7zg}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 65,
+        "rate": 11.02784007544134
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      }
+    },
+    "payflow_read_accepted": {
+      "values": {
+        "count": 108,
+        "rate": 18.323180433040992
+      },
+      "thresholds": {
+        "count<=110": {
+          "ok": true
+        },
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 5.834792,
+        "med": 147.2053125,
+        "max": 2872.749043,
+        "p(95)": 1362.0509107499986,
+        "p(99)": 2869.3602096699997,
+        "avg": 290.9464115849999
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 104283,
+        "rate": 17692.557639803832
+      }
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 0,
+        "rate": 1,
+        "passes": 200
+      },
+      "thresholds": {
+        "rate>0.99": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 2869.3602096699997,
+        "avg": 290.9464115849999,
+        "min": 5.834792,
+        "med": 147.2053125,
+        "max": 2872.749043,
+        "p(95)": 1362.0509107499986
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 3.50538605,
+        "p(99)": 5.866093089999996,
+        "avg": 1.00735519,
+        "min": 0.055208,
+        "med": 0.3909585,
+        "max": 8.392167
+      }
+    },
+    "iterations": {
+      "contains": "default",
+      "values": {
+        "count": 200,
+        "rate": 33.93181561674258
+      },
+      "type": "counter"
+    },
+    "payflow_instance_requests{instance:api-gateway-865cd56ff8-flbg9}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 56,
+        "rate": 9.500908372687922
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 289.70745827999997,
+        "min": 5.633875,
+        "med": 146.7301875,
+        "max": 2863.614834,
+        "p(95)": 1350.5208833499985,
+        "p(99)": 2861.80489609
+      }
+    },
+    "payflow_instance_requests": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 200,
+        "rate": 33.93181561674258
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 5.681208,
+        "p(95)": 1.9880639499999992,
+        "p(99)": 4.395994,
+        "avg": 0.35755748499999995,
+        "min": 0.012625,
+        "med": 0.06602050000000001
+      }
+    }
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 5894.173252
+  }
+}

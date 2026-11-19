@@ -1,0 +1,139 @@
+{
+  "title": "PayFlow wallet platform",
+  "uid": "payflow2",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP p95",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(http_server_requests_seconds_bucket[5m])))"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "payflow-prometheus"
+      }
+    },
+    {
+      "id": 2,
+      "title": "HTTP errors",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "payflow-prometheus"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Wallet outcomes",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(status) (rate(payflow_wallet_transactions_total[5m]))"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "payflow-prometheus"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Guardian decisions",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(decision) (rate(payflow_risk_decisions_total[5m]))"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "payflow-prometheus"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Hikari active",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_active"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "payflow-prometheus"
+      }
+    },
+    {
+      "id": 6,
+      "title": "JVM memory",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes)"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "payflow-prometheus"
+      }
+    }
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "15s"
+}

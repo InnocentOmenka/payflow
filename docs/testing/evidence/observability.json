@@ -1,0 +1,460 @@
+{
+  "time": "2026-11-19T17:36:12.070977+00:00",
+  "metrics": {
+    "up": [
+      {
+        "metric": {
+          "__name__": "up",
+          "instance": "kafka-exporter:9308",
+          "job": "kafka-consumer-groups"
+        },
+        "value": [
+          1795109772.297,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "up",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj"
+        },
+        "value": [
+          1795109772.297,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "up",
+          "instance": "10.244.0.61:8080",
+          "job": "gateway",
+          "pod": "api-gateway-865cd56ff8-flbg9"
+        },
+        "value": [
+          1795109772.297,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "up",
+          "instance": "10.244.0.62:8080",
+          "job": "gateway",
+          "pod": "api-gateway-865cd56ff8-cwgxc"
+        },
+        "value": [
+          1795109772.297,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "up",
+          "instance": "10.244.0.63:8080",
+          "job": "gateway",
+          "pod": "api-gateway-865cd56ff8-sn7zg"
+        },
+        "value": [
+          1795109772.297,
+          "1"
+        ]
+      }
+    ],
+    "count(up{job=\"gateway\"}==1)": [
+      {
+        "metric": {},
+        "value": [
+          1795109772.342,
+          "3"
+        ]
+      }
+    ],
+    "hikaricp_connections_active": [
+      {
+        "metric": {
+          "__name__": "hikaricp_connections_active",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj",
+          "pool": "wallet-financial"
+        },
+        "value": [
+          1795109772.407,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "hikaricp_connections_active",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj",
+          "pool": "wallet-risk-audit"
+        },
+        "value": [
+          1795109772.407,
+          "0"
+        ]
+      }
+    ],
+    "hikaricp_connections_max": [
+      {
+        "metric": {
+          "__name__": "hikaricp_connections_max",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj",
+          "pool": "wallet-financial"
+        },
+        "value": [
+          1795109772.504,
+          "10"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "hikaricp_connections_max",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj",
+          "pool": "wallet-risk-audit"
+        },
+        "value": [
+          1795109772.504,
+          "2"
+        ]
+      }
+    ],
+    "sum by(consumergroup)(kafka_consumergroup_lag)": [
+      {
+        "metric": {
+          "consumergroup": "ledger-service-group"
+        },
+        "value": [
+          1795109772.565,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "consumergroup": "payment-service-group"
+        },
+        "value": [
+          1795109772.565,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "consumergroup": "transaction-processor-group"
+        },
+        "value": [
+          1795109772.565,
+          "0"
+        ]
+      }
+    ],
+    "payflow_wallet_outbox_pending": [
+      {
+        "metric": {
+          "__name__": "payflow_wallet_outbox_pending",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj"
+        },
+        "value": [
+          1795109772.622,
+          "0"
+        ]
+      }
+    ],
+    "payflow_wallet_reconciliation_mismatches": [
+      {
+        "metric": {
+          "__name__": "payflow_wallet_reconciliation_mismatches",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj"
+        },
+        "value": [
+          1795109772.686,
+          "0"
+        ]
+      }
+    ],
+    "payflow_wallet_funding_unresolved": [
+      {
+        "metric": {
+          "__name__": "payflow_wallet_funding_unresolved",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj"
+        },
+        "value": [
+          1795109772.731,
+          "0"
+        ]
+      }
+    ],
+    "payflow_risk_decisions_total": [],
+    "process_cpu_usage": [
+      {
+        "metric": {
+          "__name__": "process_cpu_usage",
+          "instance": "10.244.0.60:8087",
+          "job": "wallet",
+          "pod": "wallet-service-78f75896fb-bpltj"
+        },
+        "value": [
+          1795109772.855,
+          "0.13773584905660377"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "process_cpu_usage",
+          "instance": "10.244.0.61:8080",
+          "job": "gateway",
+          "pod": "api-gateway-865cd56ff8-flbg9"
+        },
+        "value": [
+          1795109772.855,
+          "0.18854166666666666"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "process_cpu_usage",
+          "instance": "10.244.0.62:8080",
+          "job": "gateway",
+          "pod": "api-gateway-865cd56ff8-cwgxc"
+        },
+        "value": [
+          1795109772.855,
+          "0.17216494845360825"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "process_cpu_usage",
+          "instance": "10.244.0.63:8080",
+          "job": "gateway",
+          "pod": "api-gateway-865cd56ff8-sn7zg"
+        },
+        "value": [
+          1795109772.855,
+          "0.12840909090909092"
+        ]
+      }
+    ]
+  },
+  "targets": [
+    {
+      "job": "gateway",
+      "pod": "api-gateway-865cd56ff8-sn7zg",
+      "health": "up",
+      "hasError": false
+    },
+    {
+      "job": "gateway",
+      "pod": "api-gateway-865cd56ff8-cwgxc",
+      "health": "up",
+      "hasError": false
+    },
+    {
+      "job": "gateway",
+      "pod": "api-gateway-865cd56ff8-flbg9",
+      "health": "up",
+      "hasError": false
+    },
+    {
+      "job": "kafka-consumer-groups",
+      "pod": null,
+      "health": "up",
+      "hasError": false
+    },
+    {
+      "job": "wallet",
+      "pod": "wallet-service-78f75896fb-bpltj",
+      "health": "up",
+      "hasError": false
+    }
+  ],
+  "grafanaHealth": {
+    "database": "ok",
+    "version": "13.3.1",
+    "commit": "da3aa3ff574e7dbbf808c66b6daa744defed0441"
+  },
+  "dashboard": {
+    "uid": "payflow2",
+    "title": "PayFlow wallet platform",
+    "panels": 6
+  },
+  "datasourceHealth": {
+    "details": {
+      "application": "Prometheus",
+      "features": {
+        "rulerApiEnabled": false
+      }
+    },
+    "message": "Successfully queried the Prometheus API.",
+    "status": "OK"
+  },
+  "traceServices": [
+    "wallet-service",
+    "api-gateway"
+  ],
+  "distributedTraces": [
+    {
+      "traceID": "a69b74018f9689020591ccd55f676bdf",
+      "spans": [
+        {
+          "spanID": "c4b6c7b9912581f3",
+          "parentSpanID": "1778ef658de9b086",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "8c8fbe9630d9b2cc",
+          "parentSpanID": "c3507e747b6b192a",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "1778ef658de9b086",
+          "parentSpanID": "31568593a7e0541f",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "df534e1494306229",
+          "parentSpanID": "31568593a7e0541f",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "b273dbaccb8900e1",
+          "parentSpanID": "1778ef658de9b086",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "37b1de43e7bdd4f5",
+          "parentSpanID": "aa2a55f11be5c9c6",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "9dda33d77da6b803",
+          "parentSpanID": "ab64e1ecc09e17a7",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "8328f7cc525178ec",
+          "parentSpanID": "aa2a55f11be5c9c6",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "fca2f8f47f95178e",
+          "parentSpanID": "cc5571df1b4d0c1d",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "cc5571df1b4d0c1d",
+          "parentSpanID": "aa2a55f11be5c9c6",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "aa2a55f11be5c9c6",
+          "parentSpanID": "18345fc90491dfcc",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "ab64e1ecc09e17a7",
+          "parentSpanID": "aa2a55f11be5c9c6",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "1846f14cbb3d126c",
+          "parentSpanID": "ab64e1ecc09e17a7",
+          "service": "wallet-service",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "30d95a800d73842e",
+          "parentSpanID": "31568593a7e0541f",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "c3507e747b6b192a",
+          "parentSpanID": "31568593a7e0541f",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "18345fc90491dfcc",
+          "parentSpanID": "c3507e747b6b192a",
+          "service": "api-gateway",
+          "operation": "<other>"
+        },
+        {
+          "spanID": "31568593a7e0541f",
+          "parentSpanID": null,
+          "service": "api-gateway",
+          "operation": "<other>"
+        }
+      ]
+    }
+  ],
+  "structuredLogSamples": {
+    "api-gateway": [
+      {
+        "@timestamp": "2026-11-19T17:31:28.051578712Z",
+        "message": "Tomcat started on port 8080 (http) with context path '/'",
+        "logger_name": "org.springframework.boot.tomcat.TomcatWebServer",
+        "level": "INFO"
+      },
+      {
+        "@timestamp": "2026-11-19T17:31:28.083481754Z",
+        "message": "Started ApiGatewayApplication in 27.814 seconds (process running for 31.051)",
+        "logger_name": "com.innocodes.payflow.gateway.ApiGatewayApplication",
+        "level": "INFO"
+      },
+      {
+        "@timestamp": "2026-11-19T17:31:32.070608047Z",
+        "message": "Completed initialization in 39 ms",
+        "logger_name": "org.springframework.web.servlet.DispatcherServlet",
+        "level": "INFO"
+      }
+    ],
+    "wallet-service": [
+      {
+        "@timestamp": "2026-11-19T17:30:27.817127503Z",
+        "message": "Tomcat started on port 8087 (http) with context path '/'",
+        "logger_name": "org.springframework.boot.tomcat.TomcatWebServer",
+        "level": "INFO"
+      },
+      {
+        "@timestamp": "2026-11-19T17:30:27.99507442Z",
+        "message": "Started WalletApplication in 37.199 seconds (process running for 41.025)",
+        "logger_name": "com.innocodes.payflow.wallet.WalletApplication",
+        "level": "INFO"
+      },
+      {
+        "@timestamp": "2026-11-19T17:30:28.582394004Z",
+        "message": "Completed initialization in 73 ms",
+        "logger_name": "org.springframework.web.servlet.DispatcherServlet",
+        "level": "INFO"
+      }
+    ]
+  }
+}

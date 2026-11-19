@@ -1,0 +1,1198 @@
+[
+  {
+    "time": "2026-11-19T12:52:17.540225+00:00",
+    "currentReplicas": 1,
+    "desiredReplicas": 1,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 11,
+            "averageValue": "28m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 1,
+    "pods": [
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-p26hq   28m   263Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:52:32.742080+00:00",
+    "currentReplicas": 1,
+    "desiredReplicas": 1,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 17,
+            "averageValue": "44m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 1,
+    "pods": [
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-p26hq   44m   263Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:52:47.956633+00:00",
+    "currentReplicas": 1,
+    "desiredReplicas": 1,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 11,
+            "averageValue": "29m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 1,
+    "pods": [
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-p26hq   29m   263Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:53:03.159848+00:00",
+    "currentReplicas": 1,
+    "desiredReplicas": 1,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 10,
+            "averageValue": "26m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 1,
+    "pods": [
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-p26hq   26m   264Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:53:18.391501+00:00",
+    "currentReplicas": 1,
+    "desiredReplicas": 1,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 8,
+            "averageValue": "22m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 1,
+    "pods": [
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-p26hq   22m   264Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:53:33.636335+00:00",
+    "currentReplicas": 1,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 120,
+            "averageValue": "302m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 1,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-p26hq   302m   278Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:53:48.908918+00:00",
+    "currentReplicas": 2,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 272,
+            "averageValue": "681m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   992m   184Mi   ",
+      "api-gateway-7889cffc6b-p26hq   681m   288Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:54:04.214188+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 284,
+            "averageValue": "711m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   917m   258Mi   ",
+      "api-gateway-7889cffc6b-p26hq   711m   293Mi   ",
+      "api-gateway-7889cffc6b-whvcg   981m   163Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:54:19.724650+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 304,
+            "averageValue": "760m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   1002m   279Mi   ",
+      "api-gateway-7889cffc6b-p26hq   519m    294Mi   ",
+      "api-gateway-7889cffc6b-whvcg   886m    208Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:54:35.090933+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 264,
+            "averageValue": "660m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   993m    301Mi   ",
+      "api-gateway-7889cffc6b-p26hq   327m    297Mi   ",
+      "api-gateway-7889cffc6b-whvcg   1000m   274Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:54:50.380709+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 292,
+            "averageValue": "731m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   871m   311Mi   ",
+      "api-gateway-7889cffc6b-p26hq   327m   297Mi   ",
+      "api-gateway-7889cffc6b-whvcg   995m   291Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:55:05.664246+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 232,
+            "averageValue": "580m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   490m   313Mi   ",
+      "api-gateway-7889cffc6b-p26hq   376m   298Mi   ",
+      "api-gateway-7889cffc6b-whvcg   875m   298Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:55:20.918562+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 154,
+            "averageValue": "385m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   414m   316Mi   ",
+      "api-gateway-7889cffc6b-p26hq   259m   300Mi   ",
+      "api-gateway-7889cffc6b-whvcg   484m   301Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:55:36.224409+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 131,
+            "averageValue": "328m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   414m   316Mi   ",
+      "api-gateway-7889cffc6b-p26hq   274m   300Mi   ",
+      "api-gateway-7889cffc6b-whvcg   297m   304Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:55:51.618792+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 45,
+            "averageValue": "114m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   262m   318Mi   ",
+      "api-gateway-7889cffc6b-p26hq   47m    300Mi   ",
+      "api-gateway-7889cffc6b-whvcg   35m    305Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:56:06.964518+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 15,
+            "averageValue": "39m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   48m   318Mi   ",
+      "api-gateway-7889cffc6b-p26hq   21m   301Mi   ",
+      "api-gateway-7889cffc6b-whvcg   48m   305Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:56:28.409408+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 10,
+            "averageValue": "26m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   31m   319Mi   ",
+      "api-gateway-7889cffc6b-p26hq   20m   301Mi   ",
+      "api-gateway-7889cffc6b-whvcg   28m   305Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:56:43.629898+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 10,
+            "averageValue": "26m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   370m   319Mi   ",
+      "api-gateway-7889cffc6b-p26hq   61m    301Mi   ",
+      "api-gateway-7889cffc6b-whvcg   229m   308Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:56:59.430971+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 76,
+            "averageValue": "191m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   189m   323Mi   ",
+      "api-gateway-7889cffc6b-p26hq   230m   303Mi   ",
+      "api-gateway-7889cffc6b-whvcg   155m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:57:14.685304+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 25,
+            "averageValue": "64m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   57m   323Mi   ",
+      "api-gateway-7889cffc6b-p26hq   40m   303Mi   ",
+      "api-gateway-7889cffc6b-whvcg   95m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:57:29.923148+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 11,
+            "averageValue": "28m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   34m   323Mi   ",
+      "api-gateway-7889cffc6b-p26hq   28m   304Mi   ",
+      "api-gateway-7889cffc6b-whvcg   24m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:57:45.368566+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 11,
+            "averageValue": "29m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   26m   323Mi   ",
+      "api-gateway-7889cffc6b-p26hq   31m   304Mi   ",
+      "api-gateway-7889cffc6b-whvcg   32m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:58:00.571449+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 14,
+            "averageValue": "35m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   45m   323Mi   ",
+      "api-gateway-7889cffc6b-p26hq   30m   304Mi   ",
+      "api-gateway-7889cffc6b-whvcg   32m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:58:15.772592+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 12,
+            "averageValue": "32m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   30m   323Mi   ",
+      "api-gateway-7889cffc6b-p26hq   28m   304Mi   ",
+      "api-gateway-7889cffc6b-whvcg   39m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:58:31.041438+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 15,
+            "averageValue": "39m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   28m   324Mi   ",
+      "api-gateway-7889cffc6b-p26hq   57m   305Mi   ",
+      "api-gateway-7889cffc6b-whvcg   34m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:58:46.342672+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 15,
+            "averageValue": "39m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   53m   324Mi   ",
+      "api-gateway-7889cffc6b-p26hq   34m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   32m   310Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:59:01.580961+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 18,
+            "averageValue": "46m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   52m   324Mi   ",
+      "api-gateway-7889cffc6b-p26hq   34m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   53m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:59:16.795713+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 15,
+            "averageValue": "38m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   34m   324Mi   ",
+      "api-gateway-7889cffc6b-p26hq   36m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   45m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:59:32.058005+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 22,
+            "averageValue": "55m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   38m   325Mi   ",
+      "api-gateway-7889cffc6b-p26hq   62m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   67m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T12:59:47.344646+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 12,
+            "averageValue": "31m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   44m   325Mi   ",
+      "api-gateway-7889cffc6b-p26hq   28m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   23m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:00:02.556683+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 10,
+            "averageValue": "26m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   21m   325Mi   ",
+      "api-gateway-7889cffc6b-p26hq   24m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   35m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:00:17.896872+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 14,
+            "averageValue": "37m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   35m   325Mi   ",
+      "api-gateway-7889cffc6b-p26hq   42m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   35m   311Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:00:33.099781+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 8,
+            "averageValue": "21m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   26m   325Mi   ",
+      "api-gateway-7889cffc6b-p26hq   15m   307Mi   ",
+      "api-gateway-7889cffc6b-whvcg   22m   312Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:00:48.301083+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 8,
+            "averageValue": "22m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   25m   326Mi   ",
+      "api-gateway-7889cffc6b-p26hq   23m   314Mi   ",
+      "api-gateway-7889cffc6b-whvcg   19m   312Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:01:03.525833+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 10,
+            "averageValue": "27m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   39m   326Mi   ",
+      "api-gateway-7889cffc6b-p26hq   15m   314Mi   ",
+      "api-gateway-7889cffc6b-whvcg   27m   312Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:01:18.756752+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 8,
+            "averageValue": "21m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   25m   326Mi   ",
+      "api-gateway-7889cffc6b-p26hq   18m   314Mi   ",
+      "api-gateway-7889cffc6b-whvcg   20m   312Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:01:33.966710+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 12,
+            "averageValue": "31m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   35m   326Mi   ",
+      "api-gateway-7889cffc6b-p26hq   26m   314Mi   ",
+      "api-gateway-7889cffc6b-whvcg   33m   312Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:01:49.180042+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 3,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 14,
+            "averageValue": "35m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 3,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq",
+      "api-gateway-7889cffc6b-whvcg"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   33m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   49m   318Mi   ",
+      "api-gateway-7889cffc6b-whvcg   25m   312Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:02:04.424221+00:00",
+    "currentReplicas": 3,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 10,
+            "averageValue": "25m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   26m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   16m   319Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:02:19.609824+00:00",
+    "currentReplicas": 2,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 8,
+            "averageValue": "20m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   23m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   17m   319Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:02:34.845180+00:00",
+    "currentReplicas": 2,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 7,
+            "averageValue": "18m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   17m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   19m   320Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:02:50.043412+00:00",
+    "currentReplicas": 2,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 9,
+            "averageValue": "23m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   26m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   20m   319Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:03:05.328088+00:00",
+    "currentReplicas": 2,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 7,
+            "averageValue": "17m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   21m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   14m   319Mi"
+    ]
+  },
+  {
+    "time": "2026-11-19T13:03:20.571363+00:00",
+    "currentReplicas": 2,
+    "desiredReplicas": 2,
+    "metrics": [
+      {
+        "resource": {
+          "current": {
+            "averageUtilization": 6,
+            "averageValue": "16m"
+          },
+          "name": "cpu"
+        },
+        "type": "Resource"
+      }
+    ],
+    "readyReplicas": 2,
+    "pods": [
+      "api-gateway-7889cffc6b-gg962",
+      "api-gateway-7889cffc6b-p26hq"
+    ],
+    "podCpuAndMemory": [
+      "api-gateway-7889cffc6b-gg962   21m   327Mi   ",
+      "api-gateway-7889cffc6b-p26hq   12m   319Mi"
+    ]
+  }
+]

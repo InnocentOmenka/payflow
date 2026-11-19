@@ -88,6 +88,9 @@ class GatewaySecurityIntegrationTest {
                 () -> "http://127.0.0.1:" + JWKS.getAddress().getPort() + "/jwks");
         properties.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> "payflow-payment-api");
         properties.add("PAYFLOW_PAYMENT_SERVICE_URL", () -> upstreamUrl());
+        properties.add("PAYFLOW_WALLET_SERVICE_URL", () -> upstreamUrl());
+        properties.add("payflow.platform.issuer", () -> ISSUER);
+        properties.add("payflow.platform.jwks", () -> "http://127.0.0.1:" + JWKS.getAddress().getPort() + "/jwks");
         properties.add("spring.http.clients.connect-timeout", () -> "200ms");
         properties.add("spring.http.clients.read-timeout", () -> "300ms");
     }
@@ -156,10 +159,18 @@ class GatewaySecurityIntegrationTest {
         if (status == 401) assertEquals("Bearer", response.headers().firstValue("WWW-Authenticate").orElseThrow());
     }
 
+    @Test void platformHasIndependentAudienceAndRolePolicy() throws Exception {
+        denied(request("GET", "/api/v1/platform/wallets", "Bearer " + token(claims(), KEY)),401);
+        var walletClaims=claims();walletClaims.put("aud",List.of("payflow-wallet-api"));walletClaims.put("azp","payflow-wallet-portal");walletClaims.put("realm_access",Map.of("roles",List.of("CUSTOMER")));
+        var response=request("GET","/api/v1/platform/wallets","Bearer "+token(walletClaims,KEY));
+        assertEquals(200,response.statusCode());assertEquals(1,FORWARDED.size());
+        assertNull(FORWARDED.getFirst().header("X-User-Id"));
+    }
+
     @Test void realServletApplicationStartsAndHealthIsMinimalAndAnonymous() throws Exception {
         assertTrue(context.getWebServer().getPort() > 0);
-        assertEquals(1, security.getFilterChains().size());
-        assertEquals(List.of("payment-create", "payment-retrieve"),
+        assertEquals(2, security.getFilterChains().size());
+        assertEquals(List.of("wallet-platform", "payment-create", "payment-retrieve"),
                 gateway.getRoutes().stream().map(route -> route.getId()).toList());
         assertTrue(gateway.getRoutesMap().isEmpty());
         var response = request("GET", "/actuator/health", null);
@@ -169,10 +180,19 @@ class GatewaySecurityIntegrationTest {
         assertNull(body.get("components")); assertNull(body.get("details"));
     }
 
+    @Test void probeGroupsAreMinimalAndMetricsRequireDedicatedMachineScope() throws Exception {
+        for(String path:List.of("/actuator/health/liveness","/actuator/health/readiness")) {
+            var probe=request("GET",path,null);assertEquals(200,probe.statusCode());assertNull(json.readTree(probe.body()).get("components"));
+        }
+        var machine=claims();machine.put("aud",List.of("payflow-wallet-api"));machine.put("azp","payflow-observability");machine.put("scope","metrics.read");
+        var response=HTTP.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+context.getWebServer().getPort()+"/actuator/prometheus")).header("Authorization","Bearer "+token(machine,KEY)).GET().build(),HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,response.statusCode());assertTrue(response.body().contains("jvm_memory_used_bytes"));assertTrue(FORWARDED.isEmpty());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/payments", "/api/v1/merchants", "/internal/v1/merchant-access/resolve",
             "/internal/test-sentinel", "/actuator", "/actuator/info", "/actuator/gateway/routes",
-            "/actuator/health/readiness", "/unknown"})
+            "/actuator/prometheus", "/unknown"})
     void anonymousRequestsAre401EvenWithSpoofedHeaders(String path) throws Exception {
         denied(request("GET", path, null), 401);
     }

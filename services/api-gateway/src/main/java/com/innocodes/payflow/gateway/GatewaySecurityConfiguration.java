@@ -16,14 +16,14 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration(proxyBeanMethods = false)
-@Import(ResourceServerJwtConfiguration.class)
+@Import({ResourceServerJwtConfiguration.class, com.innocodes.payflow.security.PlatformHttpSecurity.class, com.innocodes.payflow.traffic.TrafficConfiguration.class})
 public class GatewaySecurityConfiguration {
     @Bean
     SecurityFilterChain gatewaySecurity(HttpSecurity http,
             @Value("${spring.security.oauth2.resourceserver.jwt.audiences}") String audience) throws Exception {
         return ResourceServerHttpSecurity.configure(http, audience)
                 .authorizeHttpRequests(routes -> routes
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments")
                             .access((authentication, context) -> new AuthorizationDecision(allowed(authentication.get(), "payment.create")))
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/{paymentId}")

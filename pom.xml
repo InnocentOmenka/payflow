@@ -25,12 +25,14 @@
         <module>shared/event-contracts</module>
         <module>shared/webhook-support</module>
         <module>shared/security-support</module>
+        <module>shared/traffic-support</module>
         <module>services/api-gateway</module>
         <module>services/merchant-service</module>
         <module>services/payment-service</module>
         <module>services/transaction-processor</module>
         <module>services/ledger-service</module>
         <module>services/notification-service</module>
+        <module>services/wallet-service</module>
     </modules>
 
     <profiles>
