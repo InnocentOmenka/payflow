@@ -41,5 +41,5 @@ jaeger=container('jaeger','jaegertracing/jaeger:2.23.0',{'query':16686,'otlp':43
 deploy('jaeger',[jaeger],[{'name':'config','configMap':{'name':'jaeger-config'}}]);service('jaeger',{'query':16686,'otlp':4318})
 kafka=container('kafka-exporter','danielqsj/kafka-exporter:v1.11.0',{'http':9308},'96Mi');kafka['args']=['--kafka.server=kafka.payflow.svc.cluster.local:29092','--kafka.version=4.0.0'];kafka['readinessProbe']={'httpGet':{'path':'/metrics','port':9308},'periodSeconds':15,'timeoutSeconds':8}
 deploy('kafka-exporter',[kafka],[]);service('kafka-exporter',{'http':9308})
-(root/'infra/kubernetes/payflow2/observability.yaml').write_text(json.dumps({'apiVersion':'v1','kind':'List','items':items},indent=2)+'\n')
+(root/'infra/kubernetes/observability/observability.yaml').write_text(json.dumps({'apiVersion':'v1','kind':'List','items':items},indent=2)+'\n')
 print('Rendered',len(items),'non-secret observability resources')

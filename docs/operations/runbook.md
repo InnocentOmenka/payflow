@@ -15,7 +15,7 @@ docker build -f services/api-gateway/Dockerfile -t payflow-api-gateway:review .
 
 ## Independent development dependencies
 
-Copy `infra/payflow2/local.env.example` to a private 0600 file outside tracked scope
+Copy `infra/config/local.env.example` to a private 0600 file outside tracked scope
 (e.g. `.local-private/payflow2.env`, directory0700). Generate strong local passwords;
 never pass them as CLI arguments, paste tokens into history or commit the filled file.
 The example intentionally has blank mandatory values.
@@ -36,8 +36,8 @@ SMTP and account recovery before production. Direct password grant is disabled.
 Start applications in separate terminals using the private-file launcher (it never
 prints values and excludes identity-admin credentials from application environments):
 ```sh
-python3 infra/payflow2/run-local.py wallet --env-file .local-private/payflow2.env
-python3 infra/payflow2/run-local.py gateway --env-file .local-private/payflow2.env
+python3 infra/scripts/run-local.py wallet --env-file .local-private/payflow2.env
+python3 infra/scripts/run-local.py gateway --env-file .local-private/payflow2.env
 ```
 The review Gateway defaults to8088, separate from the existing cluster port-forward.
 `curl http://localhost:8088/actuator/health` verifies its health; use8088 for new platform
@@ -94,17 +94,17 @@ kubectl -n payflow get deploy api-gateway
 kubectl -n payflow get hpa api-gateway
 kubectl -n payflow2 get deploy,statefulset,pvc
 kubectl -n payflow2 logs deployment/wallet-service --tail=100
-python3 infra/payflow2/verify-wallet-ledger.py
+python3 infra/scripts/verify-wallet-ledger.py
 ```
 
 The last script reads the local wallet ledger and reports totals only. It requires
 the existing local cluster and permissions; inspect its source before use. Use
-`infra/payflow2/provision-kubernetes.py` only for a fresh installation and never
+`infra/scripts/provision-kubernetes.py` only for a fresh installation and never
 replace an existing runtime Secret or PVC. The `payflow2` realm and wallet event
 topic are separate from the legacy merchant realm and its topics.
 
 For test-mode Paystack provisioning use a mode-0600 private environment file and
-`infra/payflow2/create-paystack-secret.py`; the checked-in example contains no
+`infra/scripts/create-paystack-secret.py`; the checked-in example contains no
 credentials. Provide a test secret key, webhook signing secret, numeric integration
 ID and an externally reachable HTTPS webhook endpoint. Enable Transfers only after
 confirming test-account eligibility and OTP policy. Never put a secret in a command
@@ -126,7 +126,7 @@ verification are `payflow-wallet-service:integration-r2`,
 `payflow-api-gateway:integration-r2`, `payflow-payment-service:integration-r2`
 and `payflow-transaction-processor:integration-r2`. Build from each service Dockerfile
 and import the exact ARM64 tags into node containerd before applying the matching
-`infra/kubernetes/payflow2` manifest/strategic patches. Ensure the existing Kafka
+`infra/kubernetes` manifest/strategic patches. Ensure the existing Kafka
 bridge, legacy services and the `payflow2` database/Redis and runtime Secrets are
 healthy first. A fresh installation additionally requires the independent realm,
 topic and private credentials; it cannot be reconstructed by applying a public

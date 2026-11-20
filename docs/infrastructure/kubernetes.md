@@ -12,7 +12,7 @@ The wallet runs one replica, with `imagePullPolicy: Never`, nonroot execution,
 read-only root filesystem, a bounded writable temporary directory and startup,
 readiness and liveness probes. The existing Gateway HPA targets CPU 60%, minimum
 one and maximum three replicas. Its Deployment can briefly add a surge Pod during
-rollout. Resource limits and probe settings are in `infra/kubernetes/payflow2/`.
+rollout. Resource limits and probe settings are in `infra/kubernetes/`.
 The original Kafka, PostgreSQL and Keycloak containers were not recreated.
 
 The Redis instance is nonpersistent and not authoritative for money. Its recovery

@@ -35,7 +35,7 @@ class PrivateLauncherTest(unittest.TestCase):
 
     def launch(self, service):
         with patch('sys.argv', ['run-local.py', service, '--env-file', str(self.config)]), patch('os.execvpe') as execute, patch('os.chdir'):
-            runpy.run_path(str(ROOT / 'infra/payflow2/run-local.py'), run_name='__main__')
+            runpy.run_path(str(ROOT / 'infra/scripts/run-local.py'), run_name='__main__')
         return execute.call_args.args
 
     def test_wallet_process_receives_no_identity_admin_credentials(self):
@@ -86,7 +86,7 @@ class PrivateLauncherTest(unittest.TestCase):
         self.config.write_text('PAYSTACK_TEST_SECRET_KEY=sk_live_fixture_invalid\nPAYSTACK_WEBHOOK_SIGNING_SECRET=whsec_'+'b'*24+'\nPAYSTACK_INTEGRATION_ID=123\n')
         with patch('sys.argv', ['create-paystack-secret.py','--env-file',str(self.config)]), patch('subprocess.run') as kubectl:
             with self.assertRaisesRegex(SystemExit, 'TEST key'):
-                runpy.run_path(str(ROOT/'infra/payflow2/create-paystack-secret.py'),run_name='__main__')
+                runpy.run_path(str(ROOT/'infra/scripts/create-paystack-secret.py'),run_name='__main__')
             kubectl.assert_not_called()
 
     def test_provider_secret_helper_uses_only_stdin_for_test_credentials(self):
@@ -94,7 +94,7 @@ class PrivateLauncherTest(unittest.TestCase):
         self.config.write_text('PAYSTACK_TEST_SECRET_KEY='+key+'\nPAYSTACK_WEBHOOK_SIGNING_SECRET='+signing+'\nPAYSTACK_INTEGRATION_ID=123\n')
         fake_result=type('Result',(),{'stdout':b'','returncode':0})()
         with patch('sys.argv', ['create-paystack-secret.py','--env-file',str(self.config)]), patch('subprocess.run',return_value=fake_result) as kubectl, contextlib.redirect_stdout(io.StringIO()) as console:
-            runpy.run_path(str(ROOT/'infra/payflow2/create-paystack-secret.py'),run_name='__main__')
+            runpy.run_path(str(ROOT/'infra/scripts/create-paystack-secret.py'),run_name='__main__')
         args,kwargs=kubectl.call_args
         self.assertNotIn(key,' '.join(args[0]));self.assertNotIn(signing,' '.join(args[0]))
         self.assertEqual(key,json.loads(kwargs['input'])['stringData']['secret-key'])
