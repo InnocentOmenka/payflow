@@ -17,17 +17,17 @@ export default function () {
   let response;
   if (mode === 'health') response = http.get(`${base}/actuator/health`, params);
   else if (mode === 'read') {
-    response = http.get(`${base}/api/v1/platform/wallets/${__ENV.PAYFLOW_WALLET_ID}`, params);
+    response = http.get(`${base}/api/v1/wallets/${__ENV.PAYFLOW_WALLET_ID}`, params);
     check(response, { 'wallet read 200': r => r.status === 200 });
-    response = http.get(`${base}/api/v1/platform/transactions?page=0&size=20`, params);
+    response = http.get(`${base}/api/v1/transactions?page=0&size=20`, params);
   } else if (mode === 'risk') response = http.get(`${base}/api/v1/platform/admin/risk-decisions`, params);
   else if (mode === 'rate-limit') {
-    response = http.get(`${base}/api/v1/platform/wallets`, params);
+    response = http.get(`${base}/api/v1/wallets`, params);
     check(response, { 'bounded response': r => [200,429].includes(r.status) }); sleep(0.2); return;
   } else if (mode === 'transfers') {
     const reference = `fixture-${__VU}-${__ITER}-${Date.now()}`;
     params.headers['Content-Type'] = 'application/json'; params.headers['Idempotency-Key'] = reference;
-    response = http.post(`${base}/api/v1/platform/transfers`, JSON.stringify({ sourceWallet: __ENV.PAYFLOW_SOURCE_WALLET, destinationWallet: __ENV.PAYFLOW_DESTINATION_WALLET, amount: '0.01', currency: 'NGN', reference }), params);
+    response = http.post(`${base}/api/v1/transfers`, JSON.stringify({ sourceWallet: __ENV.PAYFLOW_SOURCE_WALLET, destinationWallet: __ENV.PAYFLOW_DESTINATION_WALLET, amount: '0.01', currency: 'NGN', reference }), params);
   } else throw new Error('Unknown fixture scenario');
   check(response, { 'expected 200': r => r.status === 200 }); sleep(0.2);
 }

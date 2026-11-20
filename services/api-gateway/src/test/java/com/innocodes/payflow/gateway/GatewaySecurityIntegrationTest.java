@@ -160,11 +160,27 @@ class GatewaySecurityIntegrationTest {
     }
 
     @Test void platformHasIndependentAudienceAndRolePolicy() throws Exception {
-        denied(request("GET", "/api/v1/platform/wallets", "Bearer " + token(claims(), KEY)),401);
+        denied(request("GET", "/api/v1/wallets", "Bearer " + token(claims(), KEY)),401);
         var walletClaims=claims();walletClaims.put("aud",List.of("payflow-wallet-api"));walletClaims.put("azp","payflow-wallet-portal");walletClaims.put("realm_access",Map.of("roles",List.of("CUSTOMER")));
-        var response=request("GET","/api/v1/platform/wallets","Bearer "+token(walletClaims,KEY));
+        var response=request("GET","/api/v1/wallets","Bearer "+token(walletClaims,KEY));
         assertEquals(200,response.statusCode());assertEquals(1,FORWARDED.size());
         assertNull(FORWARDED.getFirst().header("X-User-Id"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/customers", "/api/v1/wallets", "/api/v1/wallets/abc",
+            "/api/v1/transactions", "/api/v1/transactions/abc", "/api/v1/transfers",
+            "/api/v1/merchant-payments", "/api/v1/fundings", "/api/v1/fundings/abc/verify",
+            "/api/v1/withdrawals", "/api/v1/withdrawal-recipients", "/api/v1/notifications"})
+    void customerRoutesUseWalletSecurityAndForwardUnchanged(String path) throws Exception {
+        denied(request("GET", path, null), 401);
+        var walletClaims = claims();
+        walletClaims.put("aud", List.of("payflow-wallet-api"));
+        walletClaims.put("azp", "payflow-wallet-portal");
+        walletClaims.put("realm_access", Map.of("roles", List.of("CUSTOMER")));
+        var response = request("GET", path, "Bearer " + token(walletClaims, KEY));
+        assertEquals(200, response.statusCode());
+        assertEquals(path, FORWARDED.getFirst().path());
     }
 
     @Test void realServletApplicationStartsAndHealthIsMinimalAndAnonymous() throws Exception {

@@ -20,7 +20,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/platform")
+@RequestMapping("/api/v1")
 public class WalletController {
   final io.micrometer.prometheusmetrics.PrometheusMeterRegistry prometheus;
   final Guardian guardian;
@@ -88,12 +88,12 @@ public class WalletController {
         (long) page * 50);
   }
 
-  @GetMapping(value = "/metrics", produces = "text/plain; version=0.0.4; charset=utf-8")
+  @GetMapping(value = "/platform/metrics", produces = "text/plain; version=0.0.4; charset=utf-8")
   String metrics() {
     return prometheus.scrape();
   }
 
-  @GetMapping("/support/status/{reference}")
+  @GetMapping("/platform/support/status/{reference}")
   Object support(@AuthenticationPrincipal Jwt jwt, @PathVariable String reference) {
     customers.audit(jwt.getSubject(), "SUPPORT_STATUS_READ", Guardian.hash(reference));
     return db.queryForList(
@@ -102,30 +102,30 @@ public class WalletController {
         reference);
   }
 
-  @PostMapping("/admin/wallets/{id}/reopen")
+  @PostMapping("/platform/admin/wallets/{id}/reopen")
   void reopen(@AuthenticationPrincipal Jwt admin, @PathVariable UUID id) {
     customers.reopenWallet(admin, id);
   }
 
-  @PostMapping("/admin/customers/{id}/{status}")
+  @PostMapping("/platform/admin/customers/{id}/{status}")
   void status(
       @AuthenticationPrincipal Jwt admin, @PathVariable UUID id, @PathVariable String status) {
     customers.status(admin, id, status);
   }
 
-  @GetMapping("/admin/reconciliation")
+  @GetMapping("/platform/admin/reconciliation")
   Object reconcile() {
     return accounting.reconcile();
   }
 
-  @GetMapping("/admin/risk-decisions")
+  @GetMapping("/platform/admin/risk-decisions")
   Object decisions() {
     return db.queryForList(
         "SELECT id,reference,rule_version,decision,score,reasons,created_at FROM risk_decisions"
             + " ORDER BY created_at DESC LIMIT 100");
   }
 
-  @PostMapping("/admin/risk-rules")
+  @PostMapping("/platform/admin/risk-rules")
   Object rules(@AuthenticationPrincipal Jwt admin, @Valid @RequestBody Rules rules) {
     return Map.of(
         "version",
@@ -138,7 +138,7 @@ public class WalletController {
             rules.windowSeconds()));
   }
 
-  @PostMapping("/admin/customers/{id}/risk-rules")
+  @PostMapping("/platform/admin/customers/{id}/risk-rules")
   Object customerRules(
       @AuthenticationPrincipal Jwt admin, @PathVariable UUID id, @Valid @RequestBody Rules rules) {
     return Map.of(
@@ -152,7 +152,7 @@ public class WalletController {
             rules.windowSeconds()));
   }
 
-  @PostMapping("/admin/transactions/{id}/review")
+  @PostMapping("/platform/admin/transactions/{id}/review")
   Object review(
       @AuthenticationPrincipal Jwt admin, @PathVariable UUID id, @RequestBody Review body) {
     var tx = operations.review(admin, id, body.approve());
@@ -162,7 +162,7 @@ public class WalletController {
     return TransactionResponse.from(operations.row(id));
   }
 
-  @PostMapping("/admin/transactions/{id}/reverse")
+  @PostMapping("/platform/admin/transactions/{id}/reverse")
   Object reverse(
       @AuthenticationPrincipal Jwt admin,
       @PathVariable UUID id,
@@ -171,7 +171,7 @@ public class WalletController {
     return TransactionResponse.from(operations.reverse(admin, id, key, reference));
   }
 
-  @PostMapping("/admin/simulator/funding/{id}/{result}")
+  @PostMapping("/platform/admin/simulator/funding/{id}/{result}")
   Object simulate(
       @AuthenticationPrincipal Jwt admin, @PathVariable UUID id, @PathVariable String result) {
     if (!(provider instanceof FakePaystack fake) || !Set.of("success", "failed").contains(result))
@@ -183,7 +183,7 @@ public class WalletController {
     return TransactionResponse.from(operations.row(id));
   }
 
-  @PostMapping("/admin/simulator/withdrawals/{id}/{result}")
+  @PostMapping("/platform/admin/simulator/withdrawals/{id}/{result}")
   Object payout(
       @AuthenticationPrincipal Jwt admin, @PathVariable UUID id, @PathVariable String result) {
     if (!provider.simulated() || !Set.of("success", "failed").contains(result))

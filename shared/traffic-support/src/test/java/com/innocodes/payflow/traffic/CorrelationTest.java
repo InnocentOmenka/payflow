@@ -11,7 +11,7 @@ class CorrelationTest {
   @Test
   void generatedAndNormalizedIdentityIsForwardedAndMdcIsAlwaysCleared() throws Exception {
     for (String header : new String[] {"valid-correlation-001", "bad untrusted header", ""}) {
-      var request = new MockHttpServletRequest("GET", "/api/v1/platform/wallets");
+      var request = new MockHttpServletRequest("GET", "/api/v1/wallets");
       if (!header.isEmpty()) request.addHeader("X-Correlation-ID", header);
       var response = new MockHttpServletResponse();
       var filter = new TrafficConfiguration().correlation().getFilter();

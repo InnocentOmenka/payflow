@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8087/api/v1/platform",
+      "url": "http://localhost:8087/api/v1",
       "description": "Isolated local service; use Gateway in deployment"
     }
   ],
@@ -17,7 +17,7 @@
     }
   ],
   "paths": {
-    "/customers/me": {
+    "/customers": {
       "get": {
         "summary": "Own customer profile",
         "responses": {
@@ -768,7 +768,7 @@
         }
       }
     },
-    "/funding": {
+    "/fundings": {
       "post": {
         "summary": "Idempotent financial intent",
         "responses": {
@@ -970,7 +970,7 @@
         }
       }
     },
-    "/merchant/register": {
+    "/platform/merchant/register": {
       "post": {
         "summary": "MERCHANT or ADMIN: own merchant directory entry",
         "responses": {
@@ -1043,7 +1043,7 @@
         }
       }
     },
-    "/funding/{id}/verify": {
+    "/fundings/{id}/verify": {
       "post": {
         "summary": "Owner: verify external funding",
         "responses": {
@@ -1332,7 +1332,7 @@
         ]
       }
     },
-    "/provider/webhook": {
+    "/platform/provider/webhook": {
       "post": {
         "summary": "Fresh signed raw Paystack webhook",
         "responses": {
@@ -1434,7 +1434,7 @@
         ]
       }
     },
-    "/admin/reconciliation": {
+    "/platform/admin/reconciliation": {
       "get": {
         "summary": "Privileged; see role requirements in API reference",
         "responses": {
@@ -1507,7 +1507,7 @@
         }
       }
     },
-    "/admin/risk-decisions": {
+    "/platform/admin/risk-decisions": {
       "get": {
         "summary": "Privileged; see role requirements in API reference",
         "responses": {
@@ -1580,7 +1580,7 @@
         }
       }
     },
-    "/support/status/{reference}": {
+    "/platform/support/status/{reference}": {
       "get": {
         "summary": "Privileged; see role requirements in API reference",
         "responses": {
@@ -1663,7 +1663,7 @@
         ]
       }
     },
-    "/metrics": {
+    "/platform/metrics": {
       "get": {
         "summary": "Privileged; see role requirements in API reference",
         "responses": {
@@ -1736,7 +1736,7 @@
         }
       }
     },
-    "/admin/customers/{id}/{status}": {
+    "/platform/admin/customers/{id}/{status}": {
       "post": {
         "summary": "ADMIN: ACTIVE or SUSPENDED",
         "responses": {
@@ -1828,7 +1828,7 @@
         ]
       }
     },
-    "/admin/risk-rules": {
+    "/platform/admin/risk-rules": {
       "post": {
         "summary": "ADMIN: append versioned rules",
         "responses": {
@@ -1911,7 +1911,7 @@
         }
       }
     },
-    "/admin/customers/{id}/risk-rules": {
+    "/platform/admin/customers/{id}/risk-rules": {
       "post": {
         "summary": "ADMIN: append versioned rules",
         "responses": {
@@ -2005,7 +2005,7 @@
         }
       }
     },
-    "/admin/transactions/{id}/review": {
+    "/platform/admin/transactions/{id}/review": {
       "post": {
         "summary": "ADMIN: explicit review",
         "responses": {
@@ -2106,7 +2106,7 @@
         }
       }
     },
-    "/admin/transactions/{id}/reverse": {
+    "/platform/admin/transactions/{id}/reverse": {
       "post": {
         "summary": "ADMIN: internal compensation",
         "responses": {
@@ -2215,7 +2215,7 @@
         ]
       }
     },
-    "/admin/simulator/funding/{id}/{result}": {
+    "/platform/admin/simulator/funding/{id}/{result}": {
       "post": {
         "summary": "ADMIN and fake mode only; result success or failed",
         "responses": {
@@ -2314,7 +2314,7 @@
         ]
       }
     },
-    "/admin/simulator/withdrawals/{id}/{result}": {
+    "/platform/admin/simulator/withdrawals/{id}/{result}": {
       "post": {
         "summary": "ADMIN and fake mode only; result success or failed",
         "responses": {
@@ -2566,7 +2566,7 @@
         }
       }
     },
-    "/admin/wallets/{id}/reopen": {
+    "/platform/admin/wallets/{id}/reopen": {
       "post": {
         "summary": "ADMIN: audit and reopen a closed wallet for an active customer",
         "parameters": [

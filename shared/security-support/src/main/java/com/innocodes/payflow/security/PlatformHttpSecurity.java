@@ -36,7 +36,17 @@ public class PlatformHttpSecurity {
     var source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", cors);
     var decoder = KeycloakAccessTokens.decoder(issuer, jwks, audience);
-    http.securityMatcher("/api/v1/platform/**", "/actuator/prometheus")
+    http.securityMatcher(
+            "/api/v1/platform/**", "/actuator/prometheus",
+            "/api/v1/customers", "/api/v1/customers/**",
+            "/api/v1/wallets", "/api/v1/wallets/**",
+            "/api/v1/transactions", "/api/v1/transactions/**",
+            "/api/v1/transfers", "/api/v1/transfers/**",
+            "/api/v1/merchant-payments", "/api/v1/merchant-payments/**",
+            "/api/v1/fundings", "/api/v1/fundings/**",
+            "/api/v1/withdrawals", "/api/v1/withdrawals/**",
+            "/api/v1/withdrawal-recipients", "/api/v1/withdrawal-recipients/**",
+            "/api/v1/notifications", "/api/v1/notifications/**")
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .csrf(c -> c.disable())
         .requestCache(c -> c.disable())

@@ -392,9 +392,19 @@ class WalletIntegrationTest {
         200,
         request(
                 "POST",
-                "/customers/me",
+                "/customers",
                 "{\"displayName\":\"Alice\",\"email\":\"alice@example.test\"}",
                 token("alice", "CUSTOMER", "payflow-wallet-api"))
+            .statusCode());
+    for (String path : List.of("/transfers", "/merchant-payments", "/fundings", "/withdrawals", "/withdrawal-recipients")) {
+      assertEquals(400, requestWithKey("POST", path, "{}",
+          token("alice", "CUSTOMER", "payflow-wallet-api"), "fixture-key-001").statusCode(), path);
+    }
+    assertEquals(
+        200, request("GET", "/customers", null, token("alice", "CUSTOMER", "payflow-wallet-api"))
+            .statusCode());
+    assertEquals(
+        200, request("GET", "/wallets", null, token("alice", "CUSTOMER", "payflow-wallet-api"))
             .statusCode());
     assertEquals(
         200,
@@ -416,7 +426,7 @@ class WalletIntegrationTest {
         400,
         request(
                 "POST",
-                "/customers/me",
+                "/customers",
                 "{\"displayName\":\"\",\"email\":\"bad\"}",
                 token("alice", "CUSTOMER", "payflow-wallet-api"))
             .statusCode());
@@ -1096,7 +1106,10 @@ class WalletIntegrationTest {
     var b =
         HttpRequest.newBuilder(
                 URI.create(
-                    "http://localhost:" + web.getWebServer().getPort() + "/api/v1/platform" + path))
+                    "http://localhost:" + web.getWebServer().getPort() + "/api/v1"
+                        + (path.startsWith("/admin/") || path.startsWith("/provider/")
+                                || path.startsWith("/support/") || path.equals("/metrics")
+                                || path.startsWith("/merchant/register") ? "/platform" : "") + path))
             .header("Content-Type", "application/json")
             .timeout(Duration.ofSeconds(8));
     if (token != null) b.header("Authorization", "Bearer " + token);

@@ -21,7 +21,7 @@ export const options={
     : {health:{executor:'ramping-arrival-rate',startRate:100,timeUnit:'1s',preAllocatedVUs:10,maxVUs:40,stages:[{target:300,duration:'30s'},{target:600,duration:'90s'},{target:0,duration:'10s'}],gracefulStop:'5s'}}
 };
 export default function() {
-  const path=mode==='rate-limit'?'/api/v1/platform/wallets':'/actuator/health/liveness';
+  const path=mode==='rate-limit'?'/api/v1/wallets':'/actuator/health/liveness';
   const response=http.get(base+path,{headers:token?{Authorization:`Bearer ${token}`}:{},timeout:'3s'});
   const pod=response.headers['X-Payflow-Instance'] || response.headers['X-PayFlow-Instance'] || 'unknown';
   instances.add(1,{instance:pod});

@@ -10,7 +10,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/platform")
+@RequestMapping("/api/v1")
 public class CustomerController {
   private final CustomerService customers;
   public CustomerController(CustomerService customers) { this.customers = customers; }
@@ -19,17 +19,17 @@ public class CustomerController {
       @NotBlank @Email @Size(max = 254) String email) {}
 
 
-  @PostMapping("/customers/me")
+  @PostMapping("/customers")
   Object register(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Profile body) {
     return customers.register(jwt, body.displayName(), body.email());
   }
 
-  @GetMapping("/customers/me")
+  @GetMapping("/customers")
   Object profile(@AuthenticationPrincipal Jwt jwt) {
     return customers.profile(jwt);
   }
 
-  @PutMapping("/customers/me")
+  @PutMapping("/customers")
   Object update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Profile body) {
     return customers.update(jwt, body.displayName(), body.email());
   }

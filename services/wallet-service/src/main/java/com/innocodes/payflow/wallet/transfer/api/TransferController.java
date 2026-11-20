@@ -12,7 +12,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/platform")
+@RequestMapping("/api/v1")
 public class TransferController {
   private final WalletOperations operations;
   public TransferController(WalletOperations operations) { this.operations = operations; }
@@ -56,7 +56,7 @@ public class TransferController {
             true));
   }
 
-  @PostMapping("/merchant/register")
+  @PostMapping("/platform/merchant/register")
   Object merchant(@AuthenticationPrincipal Jwt jwt) {
     return operations.merchant(jwt);
   }

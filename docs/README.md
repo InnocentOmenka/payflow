@@ -2,7 +2,7 @@
 
 PayFlow 2.0 extends the existing Java 21 / Spring Boot 4.1.2 / Spring Cloud
 2025.1.4 reactor. Existing merchant payment APIs remain supported. New customer
-wallet APIs live under `/api/v1/platform` and use a separate audience and local realm.
+consumer wallet APIs live under `/api/v1` and use a separate audience and local realm.
 
 Start with [architecture audit](architecture/architecture-audit.md),
 [system overview](architecture/system-overview.md), [API contract](api/api-reference.md),

@@ -37,7 +37,7 @@ class DistributedRateTest {
       OncePerRequestFilter b =
           TrafficConfiguration.limiter(two, registry, "gateway", false, -110, 5, 2, 60).getFilter();
       for (int i = 0; i < 6; i++) {
-        var r = new MockHttpServletRequest("GET", "/api/v1/platform/wallets");
+        var r = new MockHttpServletRequest("GET", "/api/v1/wallets");
         r.setRemoteAddr("192.0.2.1");
         r.addHeader("X-Forwarded-For", "198.51.100." + i);
         var s = new MockHttpServletResponse();
@@ -90,16 +90,16 @@ class DistributedRateTest {
       var filter = TrafficConfiguration.limiter(redis, new SimpleMeterRegistry(), "recovery-test",
           false, -110, 5, 2, 60, true, 3600).getFilter();
       var first = new MockHttpServletResponse();
-      filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/platform/wallets"), first, new MockFilterChain());
+      filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/wallets"), first, new MockFilterChain());
       assertEquals(503, first.getStatus());
       redis.opsForValue().set("payflow:v1:critical:since", String.valueOf(java.time.Instant.now().getEpochSecond() - 3601));
       var recovered = new MockHttpServletResponse();
-      filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/platform/wallets"), recovered, new MockFilterChain());
+      filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/wallets"), recovered, new MockFilterChain());
       assertEquals(200, recovered.getStatus());
       assertEquals("v1", redis.opsForValue().get("payflow:v1:critical:ready"));
       redis.delete("payflow:v1:critical:ready");
       var restarted = new MockHttpServletResponse();
-      filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/platform/wallets"), restarted, new MockFilterChain());
+      filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/wallets"), restarted, new MockFilterChain());
       assertEquals(503, restarted.getStatus());
     } finally { f.destroy(); }
   }

@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/platform")
+@RequestMapping("/api/v1")
 public class FundingController {
   private final FundingWorkflow funding;
   private final PayoutWorkflow payouts;
@@ -30,7 +30,7 @@ public class FundingController {
       @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{8,100}") String reference) {}
 
 
-  @PostMapping("/funding")
+  @PostMapping("/fundings")
   Object fund(
       @AuthenticationPrincipal Jwt jwt,
       @RequestHeader("Idempotency-Key") String key,
@@ -40,12 +40,12 @@ public class FundingController {
             jwt, key, body.reference(), body.walletId(), Money.minor(body.amount())));
   }
 
-  @PostMapping("/funding/{id}/verify")
+  @PostMapping("/fundings/{id}/verify")
   Object verify(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     return TransactionResponse.from(funding.verify(jwt, id));
   }
 
-  @PostMapping("/provider/webhook")
+  @PostMapping("/platform/provider/webhook")
   void webhook(
       @RequestBody byte[] body,
       @RequestHeader(value = "Paystack-Signature", required = false) String signature,

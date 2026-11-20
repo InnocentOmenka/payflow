@@ -2,7 +2,7 @@
 
 | Component | Ownership | Integration |
 |---|---|---|
-| API Gateway | Exact routing, JWT boundary, optional distributed limits | Existing merchant APIs plus `/api/v1/platform/**` |
+| API Gateway | Exact routing, JWT boundary, optional distributed limits | Existing merchant APIs, consumer wallet resources under `/api/v1`, and privileged wallet routes under `/api/v1/platform/**` |
 | Merchant | Existing merchant catalog, membership, webhook configuration | Internal resolver and configuration events |
 | Payment | Existing merchant payment requests, idempotency, result state | `payment-events`, `payment-processed` |
 | Processor | Existing simulated processing results and outbox | Independent consumer group |

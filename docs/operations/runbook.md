@@ -51,10 +51,10 @@ provision/review the new topic before explicitly enabling publication.
 ## Verify critical journeys
 
 Use a PKCE-obtained access token kept in a private client/session:
-1. POST `/api/v1/platform/customers/me` displayName/email; repeat to verify sameprofile.
-2. GET `/wallets`, then `/wallets/{id}`; an unrelated token must be denied.
-3. In an isolated fake dataset only, POST `/funding` with Idempotency-Key, then ADMIN
-   `/admin/simulator/funding/{id}/success`; verify one credit and simulated=true.
+1. POST `/api/v1/customers` displayName/email; repeat to verify sameprofile.
+2. GET `/api/v1/wallets`, then `/api/v1/wallets/{id}`; an unrelated token must be denied.
+3. In an isolated fake dataset only, POST `/api/v1/fundings` with Idempotency-Key, then ADMIN
+   `/api/v1/platform/admin/simulator/funding/{id}/success`; verify one credit and simulated=true.
 4. Transfer to a second provisioned wallet; repeat exact key/payload; changed amount
    must conflict. Compare both balances and ADMIN reconciliation.
 5. Reserve withdrawal, simulate failure; funds return once. No real bank payout occurs.

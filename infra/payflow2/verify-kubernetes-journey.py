@@ -14,23 +14,23 @@ token=(private/'verification-token').read_text().strip()
 def request(method,path,body=None,key=None):
     headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','X-Correlation-ID':'k8s-wallet-verification-20261119'}
     if key:headers['Idempotency-Key']=key
-    req=urllib.request.Request('http://localhost:18880/api/v1/platform'+path,data=json.dumps(body).encode() if body is not None else None,headers=headers,method=method)
+    req=urllib.request.Request('http://localhost:18880/api/v1'+('/platform' if path.startswith('/admin/') else '')+path,data=json.dumps(body).encode() if body is not None else None,headers=headers,method=method)
     try:
         with urllib.request.urlopen(req,timeout=15) as response:
             b=response.read();return json.loads(b) if b else None
     except urllib.error.HTTPError as error:
         raise SystemExit('Journey '+method+' '+path+' failed status '+str(error.code))
 if args.stage=='prepare':
-    request('POST','/customers/me',{'displayName':'Local verification','email':'payflow-verification@example.test'})
+    request('POST','/customers',{'displayName':'Local verification','email':'payflow-verification@example.test'})
     wallets=request('GET','/wallets');state['walletId']=wallets[0]['id']
     body={'walletId':state['walletId'],'amount':'10.00','currency':'NGN','reference':state['reference']}
-    receipt=request('POST','/funding',body,state['idempotencyKey']);state['paymentId']=receipt['id'];state['initialStatus']=receipt['status']
+    receipt=request('POST','/fundings',body,state['idempotencyKey']);state['paymentId']=receipt['id'];state['initialStatus']=receipt['status']
     if receipt['status'] not in ['PENDING','SUCCESSFUL']:raise SystemExit('Unexpected simulation status')
     print('Prepared isolated fake funding; status='+receipt['status']+' amount=NGN10')
 else:
     before=request('GET','/transactions/'+state['paymentId']);state['statusAfterRestart']=before['status']
     receipt=request('POST','/admin/simulator/funding/'+state['paymentId']+'/success')
-    duplicate=request('POST','/funding',{'walletId':state['walletId'],'amount':'10.00','currency':'NGN','reference':state['reference']},state['idempotencyKey'])
+    duplicate=request('POST','/fundings',{'walletId':state['walletId'],'amount':'10.00','currency':'NGN','reference':state['reference']},state['idempotencyKey'])
     assert receipt['status']=='SUCCESSFUL' and receipt['simulated'] is True and duplicate['id']==receipt['id']
     # Exercise reservation and verified local failure release, once, with a stable key.
     withdrawal=request('POST','/withdrawals',{'walletId':state['walletId'],'amount':'1.00','currency':'NGN','reference':state['withdrawalKey'],'recipientCode':'LOCAL_SIMULATOR'},state['withdrawalKey'])

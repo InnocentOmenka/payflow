@@ -9,7 +9,7 @@ spring:
             - id: wallet-platform
               uri: ${PAYFLOW_WALLET_SERVICE_URL:http://localhost:8087}
               predicates:
-                - Path=/api/v1/platform/**
+                - Path=/api/v1/platform/**,/api/v1/customers,/api/v1/customers/**,/api/v1/wallets,/api/v1/wallets/**,/api/v1/transactions,/api/v1/transactions/**,/api/v1/transfers,/api/v1/transfers/**,/api/v1/merchant-payments,/api/v1/merchant-payments/**,/api/v1/fundings,/api/v1/fundings/**,/api/v1/withdrawals,/api/v1/withdrawals/**,/api/v1/withdrawal-recipients,/api/v1/withdrawal-recipients/**,/api/v1/notifications,/api/v1/notifications/**
             - id: payment-create
               uri: ${PAYFLOW_PAYMENT_SERVICE_URL:http://localhost:8081}
               predicates:

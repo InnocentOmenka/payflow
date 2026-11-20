@@ -33,7 +33,7 @@ for chunk in chunks:
             for span in group.get('spans',[]):
                 trace=span.get('traceId','');name=span.get('name','')
                 # Do not persist arbitrary HTTP attributes, request headers, URLs or account identifiers.
-                safe_name='GET /api/v1/platform/wallets' if name=='GET /api/v1/platform/wallets' else '<other>'
+                safe_name='GET /api/v1/wallets' if name=='GET /api/v1/wallets' else '<other>'
                 by_trace.setdefault(trace,[]).append({'spanID':span.get('spanId'),'parentSpanID':span.get('parentSpanId'),'service':service,'operation':safe_name})
 report['distributedTraces']=[{'traceID':trace,'spans':spans} for trace,spans in by_trace.items() if {'api-gateway','wallet-service'}.issubset({x['service'] for x in spans})][:3]
 report['structuredLogSamples']={}
