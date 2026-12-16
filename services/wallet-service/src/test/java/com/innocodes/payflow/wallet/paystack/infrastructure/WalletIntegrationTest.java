@@ -386,8 +386,38 @@ class WalletIntegrationTest {
   }
 
   @Test
+  void handleLookupIsOptInUniqueAndHidesIneligibleCustomers() throws Exception {
+    Jwt alice = user("alice"), bob = user("bob");
+    UUID aliceWallet = register(alice), bobWallet = register(bob);
+    String aliceToken = token("alice", "CUSTOMER", "payflow-wallet-api");
+    String bobToken = token("bob", "CUSTOMER", "payflow-wallet-api");
+    var beforeHandle = request("GET", "/customers", null, bobToken);
+    assertEquals(200, beforeHandle.statusCode());
+    assertTrue(beforeHandle.body().contains("\"handle\":null"));
+    assertEquals(401, request("POST", "/customers/recipients/resolve", "{\"handle\":\"bob_123\"}", null).statusCode());
+    assertEquals(200, request("PUT", "/customers/handle", "{\"handle\":\"Bob_123\"}", bobToken).statusCode());
+    var profile = request("GET", "/customers", null, bobToken);
+    assertEquals(200, profile.statusCode());
+    assertTrue(profile.body().contains("\"handle\":\"bob_123\""));
+    var result = request("POST", "/customers/recipients/resolve", "{\"handle\":\"BOB_123\"}", aliceToken);
+    assertEquals(200, result.statusCode());
+    assertTrue(result.body().contains(bobWallet.toString()));
+    assertFalse(result.body().contains("email"));
+    assertEquals(404, request("POST", "/customers/recipients/resolve", "{\"handle\":\"bob_123\"}", bobToken).statusCode());
+    assertEquals(404, request("POST", "/customers/recipients/resolve", "{\"handle\":\"nobody_123\"}", aliceToken).statusCode());
+    assertEquals(409, request("PUT", "/customers/handle", "{\"handle\":\"BOB_123\"}", aliceToken).statusCode());
+    assertEquals(400, request("PUT", "/customers/handle", "{\"handle\":\"bad!\"}", aliceToken).statusCode());
+    customers.status(user("admin"), customers.id(bob, false), "SUSPENDED");
+    assertEquals(404, request("POST", "/customers/recipients/resolve", "{\"handle\":\"bob_123\"}", aliceToken).statusCode());
+    assertNotEquals(aliceWallet, bobWallet);
+  }
+
+  @Test
   void apiValidatesJwtAudienceOwnershipAndAdminRoles() throws Exception {
     assertEquals(401, request("GET", "/wallets", null, null).statusCode());
+    var unregistered = request("GET", "/customers", null, token("alice", "CUSTOMER", "payflow-wallet-api"));
+    assertEquals(404, unregistered.statusCode());
+    assertTrue(unregistered.body().contains("CUSTOMER_NOT_REGISTERED"));
     assertEquals(
         200,
         request(

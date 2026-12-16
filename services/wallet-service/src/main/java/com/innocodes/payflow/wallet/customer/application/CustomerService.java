@@ -3,6 +3,7 @@ package com.innocodes.payflow.wallet.customer.application;
 import com.innocodes.payflow.wallet.shared.domain.DomainFailure;
 
 import java.util.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -58,8 +59,34 @@ public class CustomerService {
   }
 
   public Map<String, Object> profile(Jwt jwt) {
-    return db.queryForMap(
-        "SELECT id,display_name,email,status,created_at FROM customers WHERE id=?", id(jwt, false));
+    var rows = db.queryForList(
+        "SELECT id,display_name,email,status,created_at,handle FROM customers WHERE issuer=? AND subject=?",
+        jwt.getIssuer().toString(), jwt.getSubject());
+    if (rows.isEmpty())
+      throw new DomainFailure(HttpStatus.NOT_FOUND, "CUSTOMER_NOT_REGISTERED");
+    return rows.getFirst();
+  }
+
+  @Transactional
+  public Map<String, Object> registerHandle(Jwt jwt, String handle) {
+    UUID customer = id(jwt, true);
+    String normalized = handle.toLowerCase(Locale.ROOT);
+    var current = db.queryForMap("SELECT handle FROM customers WHERE id=? FOR UPDATE", customer).get("handle");
+    if (current != null && !current.equals(normalized)) throw DomainFailure.conflict("HANDLE_ALREADY_SET");
+    if (current == null) db.update("UPDATE customers SET handle=? WHERE id=?", normalized, customer);
+    return Map.of("handle", normalized);
+  }
+
+  @Transactional(readOnly = true)
+  public Map<String, Object> resolveRecipient(Jwt jwt, String handle) {
+    UUID customer = id(jwt, true);
+    var rows = db.queryForList(
+        "SELECT c.handle,c.display_name,w.id AS destination_wallet FROM customers c JOIN wallets w"
+            + " ON w.customer_id=c.id WHERE c.handle=? AND c.id<>? AND c.status='ACTIVE'"
+            + " AND w.status='ACTIVE' AND w.currency='NGN'",
+        handle.toLowerCase(Locale.ROOT), customer);
+    if (rows.size() != 1) throw DomainFailure.denied();
+    return rows.getFirst();
   }
 
   @Transactional

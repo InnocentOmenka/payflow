@@ -23,3 +23,11 @@ databaseChangeLog:
             path: simulator.sql
             relativeToChangelogFile: true
             splitStatements: true
+  - changeSet:
+      id: wallet-004-customer-handle
+      author: payflow
+      changes:
+        - sqlFile:
+            path: customer-handle.sql
+            relativeToChangelogFile: true
+            splitStatements: true

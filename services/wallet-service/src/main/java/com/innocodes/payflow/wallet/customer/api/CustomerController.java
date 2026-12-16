@@ -5,6 +5,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,18 @@ public class CustomerController {
   public record Profile(
       @NotBlank @Size(max = 100) String displayName,
       @NotBlank @Email @Size(max = 254) String email) {}
+
+  public record Handle(@NotNull @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_]{5,31}") String handle) {}
+
+  @PutMapping("/customers/handle")
+  Object registerHandle(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Handle body) {
+    return customers.registerHandle(jwt, body.handle());
+  }
+
+  @PostMapping("/customers/recipients/resolve")
+  Object resolveRecipient(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Handle body) {
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(customers.resolveRecipient(jwt, body.handle()));
+  }
 
 
   @PostMapping("/customers")
