@@ -78,5 +78,10 @@ payflow:
     integration-id: ${PAYSTACK_INTEGRATION_ID:}
     legacy-webhook-enabled: ${PAYSTACK_LEGACY_WEBHOOK_ENABLED:false}
     callback-url: ${PAYSTACK_CALLBACK_URL:}
+  assistant:
+    # Private ai-service origin, e.g. http://payflow-ai:8095. Empty disables the assistant (503).
+    url: ${PAYFLOW_ASSISTANT_URL:}
+    # Shared secret matching PAYFLOW_AI_ASSISTANT_SERVICE_TOKEN in ai-service (>= 32 chars).
+    service-token: ${PAYFLOW_ASSISTANT_SERVICE_TOKEN:}
   outbox:
     enabled: ${WALLET_OUTBOX_ENABLED:false}

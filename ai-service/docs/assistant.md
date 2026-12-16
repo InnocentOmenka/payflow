@@ -187,6 +187,12 @@ Configuration: `PAYFLOW_AI_ASSISTANT_SERVICE_TOKEN`, and
 `PAYFLOW_AI_ASSISTANT_ALLOW_EXTERNAL_PROVIDER=true` only for test accounts,
 because tool results are customer data sent to the external provider.
 
+Java implementation: `wallet/assistant/` (`AssistantController` → `AssistantService`
+loop → `AssistantTools`). Tools call `CustomerService.wallets/wallet` and
+`WalletOperations.history` with the customer's JWT, the same methods behind the
+customer's own API, so ownership is enforced by existing code. Configure
+`PAYFLOW_ASSISTANT_URL` and `PAYFLOW_ASSISTANT_SERVICE_TOKEN` in the wallet service.
+
 ## 7. Known limits and next steps
 
 - Lexical embeddings miss synonyms; swap in a local neural embedding model.

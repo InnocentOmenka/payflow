@@ -79,8 +79,38 @@ class WalletIntegrationTest {
     }
   }
 
+  /** Stand-in for the private Python assistant: replays scripted turns and records requests. */
+  static final Deque<String> AI_RESPONSES = new ConcurrentLinkedDeque<>();
+  static final List<String> AI_REQUESTS = new CopyOnWriteArrayList<>();
+  static final List<String> AI_TOKENS = new CopyOnWriteArrayList<>();
+  static final String AI_TOKEN = "assistant-service-token-for-tests-0123456789";
+  static final HttpServer AI;
+
+  static {
+    try {
+      AI = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+      AI.createContext(
+          "/api/v1/assistant/turn",
+          e -> {
+            AI_REQUESTS.add(new String(e.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            AI_TOKENS.add(e.getRequestHeaders().getFirst("X-Service-Token"));
+            String next = AI_RESPONSES.poll();
+            byte[] body = (next == null ? "{}" : next).getBytes(StandardCharsets.UTF_8);
+            e.getResponseHeaders().set("Content-Type", "application/json");
+            e.sendResponseHeaders(next == null ? 500 : 200, body.length);
+            e.getResponseBody().write(body);
+            e.close();
+          });
+      AI.start();
+    } catch (Exception e) {
+      throw new ExceptionInInitializerError(e);
+    }
+  }
+
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry p) {
+    p.add("payflow.assistant.url", () -> "http://127.0.0.1:" + AI.getAddress().getPort());
+    p.add("payflow.assistant.service-token", () -> AI_TOKEN);
     p.add("spring.datasource.url", pg::getJdbcUrl);
     p.add("spring.datasource.username", pg::getUsername);
     p.add("spring.datasource.password", pg::getPassword);
@@ -124,6 +154,9 @@ class WalletIntegrationTest {
             + " VALUES(?,'CLEARING','DEBIT',true)",
         WalletAccounting.CLEARING);
     fake.clear();
+    AI_RESPONSES.clear();
+    AI_REQUESTS.clear();
+    AI_TOKENS.clear();
     cache.execute(
         (org.springframework.data.redis.core.RedisCallback<Object>)
             c -> {
@@ -135,6 +168,7 @@ class WalletIntegrationTest {
   @AfterAll
   static void close() {
     JWKS.stop(0);
+    AI.stop(0);
   }
 
   Jwt user(String name) {
@@ -333,6 +367,63 @@ class WalletIntegrationTest {
     operations.finishWithdrawal((UUID) w.get("id"), false, true);
     assertEquals(10000, available(source));
     assertTrue(accounting.reconcile().isEmpty());
+  }
+
+  static String toolCalls(String... calls) {
+    return "{\"type\":\"tool_calls\",\"tool_calls\":[" + String.join(",", calls) + "],\"model\":\"m\",\"usage\":{}}";
+  }
+
+  static String call(String id, String name, String arguments) {
+    return "{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"arguments\":" + arguments + "}";
+  }
+
+  @Test
+  void assistantRunsToolsAsTheAuthenticatedCustomerOnly() throws Exception {
+    Jwt alice = user("alice"), bob = user("bob");
+    UUID aliceWallet = register(alice), bobWallet = register(bob);
+    fund(alice, aliceWallet, 10000);
+    fund(bob, bobWallet, 7777);
+    String aliceRef = (String) operations.history(alice, 0, 1, null).getFirst().get("reference");
+    AI_RESPONSES.add(toolCalls(call("c1", "get_wallet_balance", "{}"), call("c2", "list_recent_transactions", "{\"limit\":5}")));
+    AI_RESPONSES.add("{\"type\":\"answer\",\"answer\":\"You have ₦100.00 [kb:statuses-1]\","
+        + "\"citations\":[{\"id\":\"statuses-1\",\"title\":\"Statuses\"}],\"model\":\"m\",\"usage\":{}}");
+
+    var response = request("POST", "/customers/assistant", "{\"message\":\"What is my balance?\"}",
+        token("alice", "CUSTOMER", "payflow-wallet-api"));
+
+    assertEquals(200, response.statusCode());
+    assertTrue(response.body().contains("You have ₦100.00") && response.body().contains("statuses-1"));
+    assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(""));
+    assertEquals(List.of(AI_TOKEN, AI_TOKEN), AI_TOKENS);
+    String toolResults = AI_REQUESTS.get(1);
+    assertTrue(toolResults.contains("₦100.00"), toolResults);  // pre-formatted, not kobo
+    assertTrue(toolResults.contains(aliceRef) && toolResults.contains("\\\"direction\\\":\\\"IN\\\""));
+    assertFalse(toolResults.contains("₦77.77"));  // never another customer's data
+    assertFalse(toolResults.contains(aliceWallet.toString()));  // minimised: no wallet ids
+    assertFalse(toolResults.contains("@example.test"));  // no emails
+  }
+
+  @Test
+  void assistantRefusesOffListToolsAndBoundsTheLoop() throws Exception {
+    register(user("alice"));
+    String alice = token("alice", "CUSTOMER", "payflow-wallet-api");
+    String ask = "{\"message\":\"Send 5000 to bob\"}";
+
+    AI_RESPONSES.add(toolCalls(call("c1", "send_money", "{\"to\":\"bob\"}")));
+    var refused = request("POST", "/customers/assistant", ask, alice);
+    assertEquals(503, refused.statusCode());
+    assertTrue(refused.body().contains("ASSISTANT_UNAVAILABLE"));
+    assertEquals(1, AI_REQUESTS.size());
+
+    AI_REQUESTS.clear();
+    for (int i = 0; i < 10; i++) AI_RESPONSES.add(toolCalls(call("c" + i, "get_wallet_balance", "{}")));
+    assertEquals(503, request("POST", "/customers/assistant", ask, alice).statusCode());
+    assertEquals(5, AI_REQUESTS.size());  // stops at the call limit
+
+    assertEquals(401, request("POST", "/customers/assistant", ask, null).statusCode());
+    assertEquals(400, request("POST", "/customers/assistant", "{\"message\":\"\"}", alice).statusCode());
+    String badHistory = "{\"message\":\"hi\",\"history\":[{\"role\":\"assistant\",\"content\":\"x\"}]}";
+    assertEquals(400, request("POST", "/customers/assistant", badHistory, alice).statusCode());
   }
 
   @Test
