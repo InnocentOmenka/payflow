@@ -157,11 +157,11 @@ public class WalletOperations {
     accounting.requireDestination(destination);
     if (source.equals(destination)) throw DomainFailure.conflict("SELF_TRANSFER");
     if (merchant
-        && db.queryForObject(
-                "SELECT count(*) FROM merchant_wallets WHERE wallet_id=? AND status='ACTIVE'",
-                Long.class,
+        && db.queryForList(
+                "SELECT merchant_id FROM merchant_wallets WHERE wallet_id=? AND status='ACTIVE' FOR SHARE",
+                UUID.class,
                 destination)
-            != 1) throw DomainFailure.denied();
+            .size() != 1) throw DomainFailure.denied();
     var tx =
         create(
             customer,
