@@ -36,6 +36,8 @@ public class AssistantService {
   final HttpClient http =
       HttpClient.newBuilder()
           .connectTimeout(Duration.ofSeconds(2))
+          // Plain HTTP/1.1: the default HTTP/2 client sends an h2c upgrade the AI service refuses.
+          .version(HttpClient.Version.HTTP_1_1)
           .followRedirects(HttpClient.Redirect.NEVER)
           .build();
   final String url, token;

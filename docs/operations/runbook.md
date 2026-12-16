@@ -65,6 +65,47 @@ PAYFLOW_BASE_URL to `k6 run tests/performance/payflow2-load.js` with PAYFLOW_MOD
 The script bounds VUs/duration; financial mode requires explicit ephemeral opt-in.
 Do not aim it at Paystack or a real-money endpoint.
 
+## Full local demo: everything together
+
+Runs Keycloak, PostgreSQL and Redis (the independent Compose stack above), the
+wallet service, the gateway, the Python AI service and the React app on one
+machine, with the fake payment provider. No real money moves.
+
+1. Private settings: `.local-private/payflow2.env` (mode 0600) from the template
+   above, plus `PAYFLOW_CORS_ORIGINS=http://localhost:5173`,
+   `PAYFLOW_ASSISTANT_URL=http://127.0.0.1:8095` and a random
+   `PAYFLOW_ASSISTANT_SERVICE_TOKEN` (at least 32 characters).
+2. Start the Compose stack, then the wallet and gateway with `run-local.py`.
+3. AI service (from `ai-service/`, Groq key in its private `.env`): export
+   `PAYFLOW_AI_ASSISTANT_SERVICE_TOKEN` with the same token and
+   `PAYFLOW_AI_ASSISTANT_ALLOW_EXTERNAL_PROVIDER=true` (test data only), then `uv run payflow-ai`.
+4. Frontend (from `frontend/`), without editing `.env.local`; process variables win:
+   `VITE_API_BASE_URL= VITE_DEV_API_PROXY_TARGET=http://localhost:8088
+   VITE_KEYCLOAK_URL=http://localhost:8280 VITE_KEYCLOAK_REALM=payflow2
+   VITE_KEYCLOAK_CLIENT_ID=payflow-wallet-portal npx vite --port 5173 --strictPort`.
+5. `python3 infra/scripts/payflow2-demo.py setup` creates `demo-admin`,
+   `demo-merchant` and `demo-customer` (`<name>@payflow.test`); random passwords
+   are kept in `.local-private/payflow2-demo-users.json`.
+6. `python3 infra/scripts/payflow2-demo.py smoke` runs the journey through the
+   gateway: onboarding, admin merchant mapping, funding held by Guardian for
+   REVIEW and approved, simulated settlement, merchant payment with idempotent
+   replay, and four assistant questions answered with real tools and the LLM.
+
+There is no admin UI. The platform accepts realm roles only from portal-client
+tokens, so the script logs demo users in with Authorization Code + PKCE through
+the Keycloak form (direct grant stays disabled). After a customer funds in the
+browser, settle it with `payflow2-demo.py settle-funding <handle>`. Map a merchant
+with `payflow2-demo.py map-merchant <handle> <CODE> "<name>"`.
+
+Limits seen on 2026-12-16: the gateway allows 10 writes per minute per user (the
+script waits on 429), and Groq's free tier for `openai/gpt-oss-20b` allows 100
+model requests per day. An assistant question uses 1 to 3, and an eval run about 40.
+When the provider refuses, the assistant answers 503 and the page says "unavailable".
+
+Stop: end the Java, Python and Vite processes, then
+`docker compose --env-file .local-private/payflow2.env -f docker-compose.payflow2.yml stop`.
+Never use `down -v`: it deletes the demo volumes.
+
 ## Observability (optional)
 
 Provision the isolated payflow-observability client secret privately; give it only
