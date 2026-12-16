@@ -183,6 +183,22 @@ class GatewaySecurityIntegrationTest {
         assertEquals(path, FORWARDED.getFirst().path());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"issuer", "audience", "expired", "signature"})
+    void walletRoutesRejectInvalidTokens(String failure) throws Exception {
+        var walletClaims = claims();
+        walletClaims.put("aud", List.of("payflow-wallet-api"));
+        walletClaims.put("azp", "payflow-wallet-portal");
+        walletClaims.put("realm_access", Map.of("roles", List.of("CUSTOMER")));
+        switch (failure) {
+            case "issuer" -> walletClaims.put("iss", "https://untrusted.invalid");
+            case "audience" -> walletClaims.put("aud", List.of("payflow-payment-api"));
+            case "expired" -> walletClaims.put("exp", Date.from(Instant.now().minusSeconds(120)));
+        }
+        RSAKey signingKey = failure.equals("signature") ? new RSAKeyGenerator(2048).generate() : KEY;
+        denied(request("GET", "/api/v1/customers", "Bearer " + token(walletClaims, signingKey)), 401);
+    }
+
     @Test void realServletApplicationStartsAndHealthIsMinimalAndAnonymous() throws Exception {
         assertTrue(context.getWebServer().getPort() > 0);
         assertEquals(2, security.getFilterChains().size());
