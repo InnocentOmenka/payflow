@@ -76,5 +76,7 @@ payflow:
     secret-key: ${PAYSTACK_TEST_SECRET_KEY:}
     signing-secret: ${PAYSTACK_WEBHOOK_SIGNING_SECRET:}
     integration-id: ${PAYSTACK_INTEGRATION_ID:}
+    legacy-webhook-enabled: ${PAYSTACK_LEGACY_WEBHOOK_ENABLED:false}
+    callback-url: ${PAYSTACK_CALLBACK_URL:}
   outbox:
     enabled: ${WALLET_OUTBOX_ENABLED:false}

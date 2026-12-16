@@ -22,14 +22,15 @@ public class WebhookVerifier {
   public WebhookVerifier(
       @Value("${payflow.provider.signing-secret:}") String signing,
       @Value("${payflow.provider.secret-key:}") String key,
-      @Value("${payflow.provider.legacy-webhook-enabled:false}") boolean legacy) {
-    this(signing, key, legacy, Clock.systemUTC());
+      @Value("${payflow.provider.legacy-webhook-enabled:false}") boolean legacy,
+      @Value("${payflow.provider.mode:fake}") String mode) {
+    this(signing, key, legacy, mode, Clock.systemUTC());
   }
 
-  WebhookVerifier(String signing, String key, boolean legacy, Clock clock) {
+  WebhookVerifier(String signing, String key, boolean legacy, String mode, Clock clock) {
     this.signing = signing;
     this.key = key;
-    this.legacy = legacy;
+    this.legacy = legacy && "paystack-test".equals(mode);
     this.clock = clock;
   }
 

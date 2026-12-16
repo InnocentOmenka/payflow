@@ -21,7 +21,7 @@ class ProviderSecurityTest {
 
   @Test
   void modernSignatureAcceptsOnlyExactRawBodyAndFreshTimestamp() {
-    var verifier = new WebhookVerifier(signing, "", false, Clock.fixed(now, ZoneOffset.UTC));
+    var verifier = new WebhookVerifier(signing, "", false, "paystack-test", Clock.fixed(now, ZoneOffset.UTC));
     byte[] body = "{\"event\":\"charge.success\"}".getBytes(StandardCharsets.UTF_8);
     String t = String.valueOf(now.getEpochSecond());
     String signature =
@@ -49,14 +49,18 @@ class ProviderSecurityTest {
     String key = "sk_test_fixture_not_a_real_key";
     byte[] body = "{}".getBytes();
     String old = HexFormat.of().formatHex(WebhookVerifier.hmac(key, body));
-    var verifier = new WebhookVerifier(signing, key, true, Clock.fixed(now, ZoneOffset.UTC));
+    var verifier = new WebhookVerifier(signing, key, true, "paystack-test", Clock.fixed(now, ZoneOffset.UTC));
     assertDoesNotThrow(() -> verifier.verify(body, null, old));
     assertThrows(DomainFailure.class, () -> verifier.verify(body, "t=bad,v1=whk_x:bad", old));
     assertThrows(
         DomainFailure.class,
         () ->
-            new WebhookVerifier(signing, key, false, Clock.fixed(now, ZoneOffset.UTC))
+            new WebhookVerifier(signing, key, false, "paystack-test", Clock.fixed(now, ZoneOffset.UTC))
                 .verify(body, null, old));
+    assertThrows(DomainFailure.class, () -> verifier.verify(body, null, null));
+    assertThrows(DomainFailure.class, () -> verifier.verify("changed".getBytes(), null, old));
+    assertThrows(DomainFailure.class, () -> new WebhookVerifier(signing, key, true, "fake", Clock.fixed(now, ZoneOffset.UTC)).verify(body, null, old));
+    assertThrows(DomainFailure.class, () -> new WebhookVerifier(signing, "sk_live_fixture", true, "paystack-test", Clock.fixed(now, ZoneOffset.UTC)).verify(body, null, old));
   }
 
   @Test
@@ -80,6 +84,7 @@ class ProviderSecurityTest {
           var request = json.readTree(e.getRequestBody().readAllBytes());
           assertEquals(1000, request.path("amount").asLong());
           assertEquals("NGN", request.path("currency").asText());
+          assertEquals("http://localhost:5173/", request.path("callback_url").asText());
           initialized.set(request.path("metadata").asText());
           returnedMetadata.set(json.readTree(initialized.get()));
           byte[] body =
@@ -134,7 +139,7 @@ class ProviderSecurityTest {
               "sk_test_fixture_not_a_real_key",
               "integration-fixture",
               "http://localhost:" + server.getAddress().getPort(),
-              HttpClient.newHttpClient());
+              HttpClient.newHttpClient(), false, "http://localhost:5173/");
       assertFalse(provider.initialize(ref, 1000, "fixture@example.test").simulated());
       assertEquals("integration-fixture", provider.verify(ref).integration());
       returnedMetadata.set(initialized.get());
@@ -144,6 +149,13 @@ class ProviderSecurityTest {
     } finally {
       server.stop(0);
     }
+  }
+
+  @Test
+  void callbackUrlRejectsUnsafeDestinations() {
+    var client = HttpClient.newHttpClient();
+    for (String url : List.of("http://example.com/", "https://user@example.com/", "https://example.com/#fragment"))
+      assertThrows(IllegalArgumentException.class, () -> new HttpPaystack("sk_test_fixture", "1", "http://localhost", client, false, url));
   }
 
   @Test
@@ -245,8 +257,7 @@ class ProviderSecurityTest {
               "sk_test_fixture_not_a_real_key",
               "1",
               "http://localhost:" + server.getAddress().getPort(),
-              HttpClient.newHttpClient(),
-              true);
+              HttpClient.newHttpClient(), true, "");
       assertEquals("RCP_FIXTURE", provider.createRecipient("0000000000", "058").code());
       assertEquals("pending", provider.initiateTransfer(ref, 123, "RCP_FIXTURE").status());
       var result = provider.verifyTransfer(ref);
@@ -290,7 +301,7 @@ class ProviderSecurityTest {
               "sk_test_fixture_not_a_real_key",
               "1",
               "http://localhost:" + server.getAddress().getPort(),
-              HttpClient.newHttpClient());
+              HttpClient.newHttpClient(), false, "");
       assertThrows(DomainFailure.class, () -> provider.verify(ref));
       assertEquals(1, calls.get());
     } finally {

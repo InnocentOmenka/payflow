@@ -8,6 +8,8 @@ spec:
           env:
             - {name: PAYFLOW_PROVIDER_MODE, value: paystack-test}
             - {name: PAYSTACK_TRANSFERS_ENABLED, value: 'false'}
+            - {name: PAYSTACK_CALLBACK_URL, value: 'http://localhost:5173/'}
             - {name: PAYSTACK_TEST_SECRET_KEY, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: secret-key}}}
             - {name: PAYSTACK_WEBHOOK_SIGNING_SECRET, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: signing-secret}}}
             - {name: PAYSTACK_INTEGRATION_ID, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: integration-id}}}
+            - {name: PAYSTACK_LEGACY_WEBHOOK_ENABLED, valueFrom: {secretKeyRef: {name: wallet-provider-test, key: legacy-webhook-enabled}}}

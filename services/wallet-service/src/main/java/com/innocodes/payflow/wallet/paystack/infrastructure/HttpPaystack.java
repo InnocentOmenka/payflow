@@ -20,21 +20,22 @@ import tools.jackson.databind.json.JsonMapper;
 public class HttpPaystack implements PaystackProvider {
   final HttpClient http;
   final JsonMapper json = JsonMapper.builder().build();
-  final String key, integration, base;
+  final String key, integration, base, callbackUrl;
   final boolean transfersEnabled;
   final java.util.concurrent.Semaphore permits = new java.util.concurrent.Semaphore(8);
   final AtomicInteger failures = new AtomicInteger();
   volatile long reopenAt;
 
   public HttpPaystack(String key, String integration) {
-    this(key, integration, false);
+    this(key, integration, false, "");
   }
 
   @org.springframework.beans.factory.annotation.Autowired
   public HttpPaystack(
       @Value("${payflow.provider.secret-key}") String key,
       @Value("${payflow.provider.integration-id}") String integration,
-      @Value("${payflow.provider.transfers-enabled:false}") boolean enabled) {
+      @Value("${payflow.provider.transfers-enabled:false}") boolean enabled,
+      @Value("${payflow.provider.callback-url:}") String callbackUrl) {
     this(
         key,
         integration,
@@ -43,40 +44,45 @@ public class HttpPaystack implements PaystackProvider {
             .connectTimeout(Duration.ofSeconds(2))
             .followRedirects(HttpClient.Redirect.NEVER)
             .build(),
-        enabled);
+        enabled,
+        callbackUrl);
   }
 
-  HttpPaystack(String key, String integration, String base, HttpClient client) {
-    this(key, integration, base, client, false);
-  }
-
-  HttpPaystack(String key, String integration, String base, HttpClient client, boolean enabled) {
+  HttpPaystack(String key, String integration, String base, HttpClient client, boolean enabled, String callbackUrl) {
     if (!key.startsWith("sk_test_") || integration.isBlank())
       throw new IllegalArgumentException("Only configured Paystack test credentials are permitted");
     this.transfersEnabled = enabled;
     this.key = key;
     this.integration = integration;
     this.base = base;
+    this.callbackUrl = requireSafeCallback(callbackUrl);
     http = client;
   }
 
+  /** Blank disables the callback; otherwise HTTPS, or plain HTTP only on loopback for local development. */
+  static String requireSafeCallback(String callbackUrl) {
+    if (callbackUrl.isBlank()) return callbackUrl;
+    URI callback = URI.create(callbackUrl);
+    boolean loopbackHttp = "http".equals(callback.getScheme())
+        && Set.of("localhost", "127.0.0.1", "::1", "[::1]").contains(callback.getHost());
+    if (callback.getHost() == null || callback.getUserInfo() != null || callback.getFragment() != null
+        || !("https".equals(callback.getScheme()) || loopbackHttp))
+      throw new IllegalArgumentException("Invalid Paystack callback URL");
+    return callbackUrl;
+  }
+
   public Initialized initialize(String ref, long minor, String email) {
+    Map<String, Object> payload = new HashMap<>();
+    payload.put("reference", ref);
+    payload.put("amount", minor);
+    payload.put("currency", "NGN");
+    payload.put("email", email);
+    payload.put("metadata", json.writeValueAsString(Map.of("payflowIntegration", integration, "payflowReference", ref)));
+    if (!callbackUrl.isBlank()) payload.put("callback_url", callbackUrl);
     JsonNode d =
         request(
             "/transaction/initialize",
-            json.writeValueAsString(
-                Map.of(
-                    "reference",
-                    ref,
-                    "amount",
-                    minor,
-                    "currency",
-                    "NGN",
-                    "email",
-                    email,
-                    "metadata",
-                    json.writeValueAsString(
-                        Map.of("payflowIntegration", integration, "payflowReference", ref)))));
+            json.writeValueAsString(payload));
     if (!ref.equals(d.path("reference").asText())) throw unavailable();
     String url = d.path("authorization_url").asText();
     URI checkout = URI.create(url);
