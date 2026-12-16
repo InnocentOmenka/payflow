@@ -56,9 +56,4 @@ public class TransferController {
             true));
   }
 
-  @PostMapping("/platform/merchant/register")
-  Object merchant(@AuthenticationPrincipal Jwt jwt) {
-    return operations.merchant(jwt);
-  }
-
 }

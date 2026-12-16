@@ -4,6 +4,7 @@ import com.innocodes.payflow.wallet.shared.domain.DomainFailure;
 import com.innocodes.payflow.wallet.payout.api.PayoutController;
 import com.innocodes.payflow.wallet.customer.application.CustomerService;
 import com.innocodes.payflow.wallet.ledger.application.WalletAccounting;
+import com.innocodes.payflow.wallet.merchant.application.MerchantDirectory;
 import com.innocodes.payflow.wallet.transfer.application.WalletOperations;
 import com.innocodes.payflow.wallet.funding.application.FundingWorkflow;
 import com.innocodes.payflow.wallet.payout.application.PayoutWorkflow;
@@ -98,6 +99,7 @@ class WalletIntegrationTest {
   @Autowired FakePaystack fake;
   @Autowired PayoutWorkflow payouts;
   @Autowired Guardian guardian;
+  @Autowired MerchantDirectory merchants;
   @Autowired JdbcTemplate db;
 
   @Autowired
@@ -334,16 +336,64 @@ class WalletIntegrationTest {
   }
 
   @Test
-  void merchantPaymentsRequireRegisteredMerchant() {
-    Jwt a = user("alice"), b = user("bob");
+  void merchantPaymentsRequireAnActiveAdminMappedMerchant() {
+    Jwt a = user("alice"), b = user("bob"), admin = user("admin");
     UUID source = register(a), dest = register(b);
     fund(a, source, 10000);
     assertThrows(
         DomainFailure.class,
         () -> operations.transfer(a, "merchant-key-1", "merchant-ref-1", source, dest, 1000, true));
-    operations.merchant(b);
+    merchants.map(admin, "shop-001", "Bob Shop", dest);
     operations.transfer(a, "merchant-key-1", "merchant-ref-1", source, dest, 1000, true);
     assertEquals(1000, available(dest));
+    // Suspension after lookup is enforced again at submission.
+    merchants.status(admin, "SHOP-001", "SUSPENDED");
+    assertThrows(
+        DomainFailure.class,
+        () -> operations.transfer(a, "merchant-key-2", "merchant-ref-2", source, dest, 1000, true));
+    assertEquals(1000, available(dest));
+    assertTrue(accounting.reconcile().isEmpty());
+  }
+
+  @Test
+  void merchantDirectoryIsAdminCuratedAndConcealed() throws Exception {
+    Jwt alice = user("alice"), bob = user("bob"), carol = user("carol"), admin = user("admin");
+    register(alice);
+    UUID bobWallet = register(bob), carolWallet = register(carol), adminWallet = register(admin);
+    String aliceToken = token("alice", "CUSTOMER", "payflow-wallet-api");
+    String bobToken = token("bob", "CUSTOMER", "payflow-wallet-api");
+    String adminToken = token("admin", "ADMIN", "payflow-wallet-api");
+    String mapBob =
+        "{\"code\":\"shop-001\",\"displayName\":\"Bob Shop\",\"walletId\":\"" + bobWallet + "\"}";
+
+    assertEquals(403, request("POST", "/admin/merchants", mapBob, aliceToken).statusCode());
+    var mapped = request("POST", "/admin/merchants", mapBob, adminToken);
+    assertEquals(201, mapped.statusCode());
+    assertTrue(mapped.body().contains("\"code\":\"SHOP-001\""));
+    assertEquals(409, request("POST", "/admin/merchants", mapBob, adminToken).statusCode());
+    String reuseCode =
+        "{\"code\":\"SHOP-001\",\"displayName\":\"Carol\",\"walletId\":\"" + carolWallet + "\"}";
+    assertEquals(409, request("POST", "/admin/merchants", reuseCode, adminToken).statusCode());
+    String own =
+        "{\"code\":\"ADMIN-SHOP\",\"displayName\":\"Mine\",\"walletId\":\"" + adminWallet + "\"}";
+    assertTrue(request("POST", "/admin/merchants", own, adminToken).body().contains("SELF_MAPPING_FORBIDDEN"));
+
+    var found = request("POST", "/merchant-payments/resolve", "{\"code\":\"Shop-001\"}", aliceToken);
+    assertEquals(200, found.statusCode());
+    assertEquals("no-store", found.headers().firstValue("Cache-Control").orElse(""));
+    assertTrue(found.body().contains(bobWallet.toString()));
+    assertTrue(found.body().contains("Bob Shop"));
+    assertFalse(found.body().contains("email"));
+    assertEquals(401, request("POST", "/merchant-payments/resolve", "{\"code\":\"SHOP-001\"}", null).statusCode());
+    assertEquals(400, request("POST", "/merchant-payments/resolve", "{\"code\":\"!!\"}", aliceToken).statusCode());
+    assertEquals(404, request("POST", "/merchant-payments/resolve", "{\"code\":\"SHOP-001\"}", bobToken).statusCode());
+    assertEquals(404, request("POST", "/merchant-payments/resolve", "{\"code\":\"NOBODY\"}", aliceToken).statusCode());
+
+    assertEquals(200, request("POST", "/admin/merchants/SHOP-001/SUSPENDED", null, adminToken).statusCode());
+    assertEquals(404, request("POST", "/merchant-payments/resolve", "{\"code\":\"SHOP-001\"}", aliceToken).statusCode());
+    assertEquals(
+        List.of("MERCHANT_MAPPED", "MERCHANT_SUSPENDED"),
+        db.queryForList("SELECT action FROM audit_events WHERE target='SHOP-001' ORDER BY created_at", String.class));
   }
 
   @Test
@@ -1139,7 +1189,7 @@ class WalletIntegrationTest {
                     "http://localhost:" + web.getWebServer().getPort() + "/api/v1"
                         + (path.startsWith("/admin/") || path.startsWith("/provider/")
                                 || path.startsWith("/support/") || path.equals("/metrics")
-                                || path.startsWith("/merchant/register") ? "/platform" : "") + path))
+                                ? "/platform" : "") + path))
             .header("Content-Type", "application/json")
             .timeout(Duration.ofSeconds(8));
     if (token != null) b.header("Authorization", "Bearer " + token);

@@ -389,17 +389,4 @@ public class WalletOperations {
         size,
         (long) page * size);
   }
-
-  @Transactional
-  public Map<String, Object> merchant(Jwt jwt) {
-    UUID customer = customers.id(jwt, true),
-        wallet = (UUID) customers.wallets(jwt).getFirst().get("id");
-    db.update(
-        "INSERT INTO merchant_wallets(merchant_id,customer_id,wallet_id,status)"
-            + " VALUES(?,?,?,'ACTIVE') ON CONFLICT(customer_id) DO NOTHING",
-        UUID.randomUUID(),
-        customer,
-        wallet);
-    return db.queryForMap("SELECT * FROM merchant_wallets WHERE customer_id=?", customer);
-  }
 }

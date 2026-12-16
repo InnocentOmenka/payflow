@@ -31,3 +31,11 @@ databaseChangeLog:
             path: customer-handle.sql
             relativeToChangelogFile: true
             splitStatements: true
+  - changeSet:
+      id: wallet-005-merchant-directory
+      author: payflow
+      changes:
+        - sqlFile:
+            path: merchant-directory.sql
+            relativeToChangelogFile: true
+            splitStatements: true
