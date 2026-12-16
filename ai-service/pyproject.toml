@@ -1,0 +1,39 @@
+[project]
+name = "payflow-ai"
+version = "0.1.0"
+description = "Internal PayFlow AI service. No financial authority."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.14,<2",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "pyjwt[crypto]>=2.10",
+    "pypdf>=7.3.1",
+    "sqlalchemy>=2.0,<3",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+payflow-ai = "payflow_ai.main:main"
+payflow-ai-eval = "payflow_ai.assistant.evaluation:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/payflow_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-q", "--import-mode=importlib"]
+pythonpath = ["src"]

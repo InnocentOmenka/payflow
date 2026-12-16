@@ -1,0 +1,17 @@
+.venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+__pycache__/
+*.py[cod]
+dist/
+*.egg-info/
+*.db
+*.sqlite
+*.sqlite3
+models/
+model-cache/
+chroma-data/

@@ -1,0 +1,5 @@
+[
+  {"text":"My transfer is still pending.","category":"transfer","sentiment":"neutral"},
+  {"text":"I cannot sign in to my account.","category":"account_access","sentiment":"negative"},
+  {"text":"I suspect an unauthorized transaction.","category":"fraud","sentiment":"negative"}
+]
