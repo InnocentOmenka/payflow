@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { resolveBankAccount } from '../api/customer'
+import { ApiError, resolveBankAccount } from '../api/customer'
 import type { BankAccount } from '../api/customer'
 import { banks, isNuban } from '../shared/banks'
 
@@ -30,7 +30,10 @@ export default function BankLookup() {
       const found = await resolveBankAccount(account.trim(), bank, current.signal)
       if (!current.signal.aborted) setResult(found)
     } catch (err) {
-      if (!current.signal.aborted) setError(err instanceof Error ? err.message : 'Could not look up this account.')
+      if (current.signal.aborted) return
+      if (err instanceof ApiError && err.code === 'LOOKUP_LIMIT_REACHED') setError('Daily bank lookup limit reached. Please try again tomorrow.')
+      else if (err instanceof ApiError && err.status === 404) setError('No account found. Check the bank and account number.')
+      else setError(err instanceof Error ? err.message : 'Could not look up this account.')
     } finally {
       if (!current.signal.aborted) setBusy(false)
     }

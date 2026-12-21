@@ -245,7 +245,10 @@ public class HttpPaystack implements PaystackProvider {
 
   JsonNode execute(String path, String body) {
     if (reopenAt > System.currentTimeMillis()) throw unavailable();
-    int attempts = body == null ? 3 : 1;
+    boolean lookup = path.startsWith("/bank/resolve");
+    // A name enquiry gets one attempt: retries would spend the provider's lookup quota and
+    // outlast the gateway's read timeout. Other reads retry; writes never do.
+    int attempts = body == null && !lookup ? 3 : 1;
     for (int n = 0; n < attempts; n++) {
       try {
         var b =
@@ -260,9 +263,11 @@ public class HttpPaystack implements PaystackProvider {
                     : b.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
                 HttpResponse.BodyHandlers.ofString());
         // An unknown account is an answer, not an outage: no retry and no circuit-breaker strike.
-        if (path.startsWith("/bank/resolve")
-            && (response.statusCode() == 400 || response.statusCode() == 422))
+        if (lookup && (response.statusCode() == 400 || response.statusCode() == 422))
           throw DomainFailure.denied();
+        // Paystack test mode allows 3 real bank lookups a day; that limit is not an outage.
+        if (lookup && response.statusCode() == 429)
+          throw new DomainFailure(HttpStatus.TOO_MANY_REQUESTS, "LOOKUP_LIMIT_REACHED");
         if (response.statusCode() < 200 || response.statusCode() >= 300)
           throw new IllegalStateException("Provider unavailable");
         var parsed = json.readTree(response.body());

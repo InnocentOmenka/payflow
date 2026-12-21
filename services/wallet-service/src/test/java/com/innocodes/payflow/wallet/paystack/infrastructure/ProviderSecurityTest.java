@@ -317,12 +317,15 @@ class ProviderSecurityTest {
         "/bank/resolve",
         e -> {
           calls.incrementAndGet();
-          boolean known = e.getRequestURI().getQuery().contains("account_number=0123456789");
+          String query = e.getRequestURI().getQuery();
+          boolean known = query.contains("account_number=0123456789");
+          int status = known ? 200 : query.contains("account_number=1111111111") ? 429
+              : query.contains("account_number=2222222222") ? 500 : 422;
           String body = known
               ? "{\"status\":true,\"data\":{\"account_number\":\"0123456789\",\"account_name\":\"ADA OKAFOR\"}}"
               : "{\"status\":false,\"message\":\"Could not resolve account name.\"}";
           byte[] b = body.getBytes(StandardCharsets.UTF_8);
-          e.sendResponseHeaders(known ? 200 : 422, b.length);
+          e.sendResponseHeaders(status, b.length);
           e.getResponseBody().write(b);
           e.close();
         });
@@ -347,6 +350,15 @@ class ProviderSecurityTest {
       assertEquals(6, calls.get());
       assertThrows(DomainFailure.class, () -> provider.resolveAccount("12345", "058"));
       assertEquals(6, calls.get());
+      // The daily lookup limit is its own answer: one call, 429, no retry.
+      var limited = assertThrows(DomainFailure.class, () -> provider.resolveAccount("1111111111", "058"));
+      assertEquals(429, limited.status.value());
+      assertEquals("LOOKUP_LIMIT_REACHED", limited.code);
+      assertEquals(7, calls.get());
+      // A real provider error is still unavailable, but a lookup is never retried.
+      var down = assertThrows(DomainFailure.class, () -> provider.resolveAccount("2222222222", "058"));
+      assertEquals(503, down.status.value());
+      assertEquals(8, calls.get());
     } finally {
       server.stop(0);
     }

@@ -13,6 +13,7 @@ export const banks = [
   { code: '033', name: 'United Bank for Africa' },
   { code: '035', name: 'Wema Bank' },
   { code: '057', name: 'Zenith Bank' },
+  { code: '001', name: 'Paystack Test Bank (testing only)' },
 ] as const
 
 export const isNuban = (value: string) => /^\d{10}$/.test(value.trim())
