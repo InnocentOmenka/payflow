@@ -308,4 +308,47 @@ class ProviderSecurityTest {
       server.stop(0);
     }
   }
+
+  @Test
+  void bankNameEnquiryTreatsUnknownAccountsAsAnswersNotOutages() throws Exception {
+    var calls = new AtomicInteger();
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext(
+        "/bank/resolve",
+        e -> {
+          calls.incrementAndGet();
+          boolean known = e.getRequestURI().getQuery().contains("account_number=0123456789");
+          String body = known
+              ? "{\"status\":true,\"data\":{\"account_number\":\"0123456789\",\"account_name\":\"ADA OKAFOR\"}}"
+              : "{\"status\":false,\"message\":\"Could not resolve account name.\"}";
+          byte[] b = body.getBytes(StandardCharsets.UTF_8);
+          e.sendResponseHeaders(known ? 200 : 422, b.length);
+          e.getResponseBody().write(b);
+          e.close();
+        });
+    server.start();
+    try {
+      var provider =
+          new HttpPaystack(
+              "sk_test_fixture_not_a_real_key",
+              "1",
+              "http://localhost:" + server.getAddress().getPort(),
+              HttpClient.newHttpClient(), false, "");
+      // Lookup works without Transfers enabled.
+      var account = provider.resolveAccount("0123456789", "058");
+      assertEquals("ADA OKAFOR", account.accountName());
+      assertFalse(account.simulated());
+      // Several unknown numbers: each is one call, a 404, and never opens the circuit breaker.
+      for (int i = 0; i < 4; i++) {
+        var miss = assertThrows(DomainFailure.class, () -> provider.resolveAccount("9999999999", "058"));
+        assertEquals(404, miss.status.value());
+      }
+      assertEquals("ADA OKAFOR", provider.resolveAccount("0123456789", "058").accountName());
+      assertEquals(6, calls.get());
+      assertThrows(DomainFailure.class, () -> provider.resolveAccount("12345", "058"));
+      assertEquals(6, calls.get());
+    } finally {
+      server.stop(0);
+    }
+  }
 }

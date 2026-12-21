@@ -126,9 +126,9 @@ public class HttpPaystack implements PaystackProvider {
     return transfersEnabled;
   }
 
+  /** Bank name enquiry. Needs only the secret key, not Transfers, so lookup works before payouts. */
   @Override
-  public Recipient createRecipient(String account, String bank) {
-    requireTransfers();
+  public BankAccount resolveAccount(String account, String bank) {
     if (!account.matches("[0-9]{10}") || !bank.matches("[0-9]{3,6}"))
       throw DomainFailure.conflict("INVALID_BANK_ACCOUNT");
     JsonNode resolved =
@@ -136,6 +136,13 @@ public class HttpPaystack implements PaystackProvider {
     if (!account.equals(resolved.path("account_number").asText())
         || resolved.path("account_name").asText().isBlank())
       throw DomainFailure.conflict("BANK_RESOLUTION_MISMATCH");
+    return new BankAccount(account, bank, resolved.path("account_name").asText(), false);
+  }
+
+  @Override
+  public Recipient createRecipient(String account, String bank) {
+    requireTransfers();
+    String accountName = resolveAccount(account, bank).accountName();
     JsonNode d =
         request(
             "/transferrecipient",
@@ -144,7 +151,7 @@ public class HttpPaystack implements PaystackProvider {
                     "type",
                     "nuban",
                     "name",
-                    resolved.path("account_name").asText(),
+                    accountName,
                     "account_number",
                     account,
                     "bank_code",
@@ -161,7 +168,7 @@ public class HttpPaystack implements PaystackProvider {
       throw DomainFailure.conflict("RECIPIENT_RESULT_MISMATCH");
     return new Recipient(
         d.path("recipient_code").asText(),
-        resolved.path("account_name").asText(),
+        accountName,
         bank,
         account.substring(6));
   }
@@ -252,6 +259,10 @@ public class HttpPaystack implements PaystackProvider {
                     ? b.GET().build()
                     : b.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
                 HttpResponse.BodyHandlers.ofString());
+        // An unknown account is an answer, not an outage: no retry and no circuit-breaker strike.
+        if (path.startsWith("/bank/resolve")
+            && (response.statusCode() == 400 || response.statusCode() == 422))
+          throw DomainFailure.denied();
         if (response.statusCode() < 200 || response.statusCode() >= 300)
           throw new IllegalStateException("Provider unavailable");
         var parsed = json.readTree(response.body());
@@ -259,6 +270,9 @@ public class HttpPaystack implements PaystackProvider {
           throw new IllegalStateException("Provider unavailable");
         failures.set(0);
         return parsed.path("data");
+      } catch (DomainFailure e) {
+        failures.set(0);
+        throw e;
       } catch (Exception e) {
         if (e instanceof InterruptedException) {
           Thread.currentThread().interrupt();

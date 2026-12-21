@@ -45,6 +45,18 @@ public class FakePaystack implements PaystackProvider {
         true);
   }
 
+  /**
+   * Simulated name enquiry for local testing. Numbers starting 000 are "no such account"; any
+   * other number returns a clearly simulated name, never a real person's.
+   */
+  @Override
+  public BankAccount resolveAccount(String account, String bank) {
+    if (!account.matches("[0-9]{10}") || !bank.matches("[0-9]{3,6}"))
+      throw DomainFailure.conflict("INVALID_BANK_ACCOUNT");
+    if (account.startsWith("000")) throw DomainFailure.denied();
+    return new BankAccount(account, bank, "SIMULATED ACCOUNT " + account.substring(6), true);
+  }
+
   public void settle(String ref, boolean successful) {
     if (db.update(
             "UPDATE fake_provider_transactions SET status=? WHERE reference=?",

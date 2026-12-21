@@ -39,3 +39,11 @@ databaseChangeLog:
             path: merchant-directory.sql
             relativeToChangelogFile: true
             splitStatements: true
+  - changeSet:
+      id: wallet-006-customer-phone
+      author: payflow
+      changes:
+        - sqlFile:
+            path: customer-phone.sql
+            relativeToChangelogFile: true
+            splitStatements: true

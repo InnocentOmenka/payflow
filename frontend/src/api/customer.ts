@@ -2,8 +2,9 @@ import keycloak from '../auth/keycloak'
 import { transactionHistoryPath } from '../shared/transaction'
 
 // These shapes follow the columns selected by CustomerService and WalletOperations.
-export interface Customer { id: string; display_name: string; email: string; status: string; created_at: string; handle: string | null }
-export interface Recipient { handle: string; display_name: string; destination_wallet: string }
+export interface Customer { id: string; display_name: string; email: string; status: string; created_at: string; handle: string | null; phone?: string | null; account_number?: string | null }
+export interface Recipient { handle: string | null; account_number: string | null; display_name: string; destination_wallet: string }
+export interface BankAccount { account_number: string; bank_code: string; account_name: string; simulated: boolean }
 export interface AssistantCitation { id: string; title: string }
 export interface AssistantReply { answer: string; citations: AssistantCitation[] }
 export interface Merchant { code: string; display_name: string; destination_wallet: string }
@@ -20,7 +21,10 @@ const apiUrl = (path: string) => `${apiBaseUrl}${path}`
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const strings = (value: Record<string, unknown>, keys: string[]) => keys.every((key) => typeof value[key] === 'string')
 const customer = (v: unknown): v is Customer => object(v) && strings(v, ['id', 'display_name', 'email', 'status', 'created_at']) && (v.handle === null || typeof v.handle === 'string')
-const recipient = (v: unknown): v is Recipient => object(v) && strings(v, ['handle', 'display_name', 'destination_wallet']) && typeof v.destination_wallet === 'string' && uuid.test(v.destination_wallet)
+const nullableString = (v: unknown) => v === null || v === undefined || typeof v === 'string'
+const recipient = (v: unknown): v is Recipient => object(v) && strings(v, ['display_name', 'destination_wallet']) && nullableString(v.handle) && nullableString(v.account_number) && uuid.test(v.destination_wallet as string)
+const bankAccount = (v: unknown): v is BankAccount => object(v) && strings(v, ['account_number', 'bank_code', 'account_name']) && typeof v.simulated === 'boolean'
+const phoneResponse = (v: unknown): v is { phone: string; account_number: string } => object(v) && strings(v, ['phone', 'account_number'])
 const merchant = (v: unknown): v is Merchant => object(v) && strings(v, ['code', 'display_name', 'destination_wallet']) && uuid.test(v.destination_wallet as string)
 const assistantReply = (v: unknown): v is AssistantReply => object(v) && typeof v.answer === 'string' && Array.isArray(v.citations) && v.citations.every((c) => object(c) && strings(c, ['id', 'title']))
 const handleResponse = (v: unknown): v is { handle: string } => object(v) && typeof v.handle === 'string'
@@ -61,7 +65,11 @@ async function get<T>(path: string, guard: (value: unknown) => value is T, signa
 }
 export const getCustomer = (signal: AbortSignal) => get('/api/v1/customers', customer, signal)
 export const registerHandle = (handle: string, signal: AbortSignal) => get('/api/v1/customers/handle', handleResponse, signal, { handle }, undefined, false, 'PUT')
-export const resolveRecipient = (handle: string, signal: AbortSignal) => get('/api/v1/customers/recipients/resolve', recipient, signal, { handle })
+export const registerPhone = (phone: string, signal: AbortSignal) => get('/api/v1/customers/phone', phoneResponse, signal, { phone }, undefined, false, 'PUT')
+/** Name enquiry inside PayFlow: a handle, phone number or 10-digit account number. */
+export const resolveRecipient = (query: string, signal: AbortSignal) => get('/api/v1/customers/recipients/resolve', recipient, signal, { recipient: query })
+/** Bank name enquiry: who owns this account number at this bank. */
+export const resolveBankAccount = (accountNumber: string, bankCode: string, signal: AbortSignal) => get('/api/v1/withdrawal-recipients/resolve', bankAccount, signal, { accountNumber, bankCode })
 export const registerCustomer = (body: { displayName: string; email: string }, signal: AbortSignal) => get('/api/v1/customers', customer, signal, body)
 export const getWallets = (signal: AbortSignal) => get('/api/v1/wallets', arrayOf(wallet), signal)
 export const getWalletDetail = (id: string, signal: AbortSignal) => get(`/api/v1/wallets/${encodeURIComponent(id)}`, detail, signal)

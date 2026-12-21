@@ -3,6 +3,7 @@ package com.innocodes.payflow.wallet.customer.application;
 import com.innocodes.payflow.wallet.shared.domain.DomainFailure;
 
 import java.util.*;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -12,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CustomerService {
   final JdbcTemplate db;
+
+  /** Nigerian mobile number in any common form; group 1 is the 10-digit PayFlow account number. */
+  private static final Pattern NIGERIAN_MOBILE = Pattern.compile("(?:\\+?234|0)?([789][01][0-9]{8})");
 
   public CustomerService(JdbcTemplate db) {
     this.db = db;
@@ -60,7 +64,8 @@ public class CustomerService {
 
   public Map<String, Object> profile(Jwt jwt) {
     var rows = db.queryForList(
-        "SELECT id,display_name,email,status,created_at,handle FROM customers WHERE issuer=? AND subject=?",
+        "SELECT id,display_name,email,status,created_at,handle,phone,substring(phone from 5) AS account_number"
+            + " FROM customers WHERE issuer=? AND subject=?",
         jwt.getIssuer().toString(), jwt.getSubject());
     if (rows.isEmpty())
       throw new DomainFailure(HttpStatus.NOT_FOUND, "CUSTOMER_NOT_REGISTERED");
@@ -77,16 +82,43 @@ public class CustomerService {
     return Map.of("handle", normalized);
   }
 
-  @Transactional(readOnly = true)
-  public Map<String, Object> resolveRecipient(Jwt jwt, String handle) {
+  /** The 10-digit account number for a Nigerian mobile number, e.g. 0803 123 4567 -> 8031234567. */
+  public static Optional<String> accountNumber(String input) {
+    var match = NIGERIAN_MOBILE.matcher(input.replaceAll("[\\s()-]", ""));
+    return match.matches() ? Optional.of(match.group(1)) : Optional.empty();
+  }
+
+  @Transactional
+  public Map<String, Object> registerPhone(Jwt jwt, String phone) {
+    String account =
+        accountNumber(phone).orElseThrow(() -> new DomainFailure(HttpStatus.BAD_REQUEST, "INVALID_PHONE"));
+    String normalized = "+234" + account;
     UUID customer = id(jwt, true);
+    var current = db.queryForMap("SELECT phone FROM customers WHERE id=? FOR UPDATE", customer).get("phone");
+    if (current != null && !current.equals(normalized)) throw DomainFailure.conflict("PHONE_ALREADY_SET");
+    if (current == null) db.update("UPDATE customers SET phone=? WHERE id=?", normalized, customer);
+    return Map.of("phone", normalized, "account_number", account);
+  }
+
+  /**
+   * Name enquiry inside PayFlow: a handle, phone number or account number resolves to the owner's
+   * name and wallet. Every lookup is audited, including misses, because names can be harvested.
+   */
+  @Transactional(noRollbackFor = DomainFailure.class)
+  public Map<String, Object> resolveRecipient(Jwt jwt, String query) {
+    UUID customer = id(jwt, true);
+    var account = accountNumber(query);
     var rows = db.queryForList(
-        "SELECT c.handle,c.display_name,w.id AS destination_wallet FROM customers c JOIN wallets w"
-            + " ON w.customer_id=c.id WHERE c.handle=? AND c.id<>? AND c.status='ACTIVE'"
-            + " AND w.status='ACTIVE' AND w.currency='NGN'",
-        handle.toLowerCase(Locale.ROOT), customer);
+        "SELECT c.id,c.handle,c.display_name,substring(c.phone from 5) AS account_number,"
+            + "w.id AS destination_wallet FROM customers c JOIN wallets w ON w.customer_id=c.id WHERE "
+            + (account.isPresent() ? "c.phone=?" : "c.handle=?")
+            + " AND c.id<>? AND c.status='ACTIVE' AND w.status='ACTIVE' AND w.currency='NGN'",
+        account.map(a -> "+234" + a).orElseGet(() -> query.trim().toLowerCase(Locale.ROOT)), customer);
+    audit(jwt.getSubject(), "RECIPIENT_LOOKUP", rows.size() == 1 ? "customer:" + rows.getFirst().get("id") : "not-found");
     if (rows.size() != 1) throw DomainFailure.denied();
-    return rows.getFirst();
+    var recipient = new LinkedHashMap<>(rows.getFirst());
+    recipient.remove("id");
+    return recipient;
   }
 
   @Transactional

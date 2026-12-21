@@ -3,7 +3,7 @@ import { ApiError, getTransfer, resolveRecipient, sendTransfer } from '../api/cu
 import type { Recipient, Wallet } from '../api/customer'
 import { movementRequest, readMovementAttempt } from '../shared/movementAttempt'
 import type { MovementAttempt as Attempt } from '../shared/movementAttempt'
-import { createTransferAttempt, isCurrentRecipientLookup, isValidHandle, recipientMatchesHandle } from '../shared/recipient'
+import { createTransferAttempt, isCurrentRecipientLookup, isValidRecipientQuery, recipientLabel, recipientMatches } from '../shared/recipient'
 import { acquireSubmissionLock, releaseSubmissionLock } from '../shared/submissionLock'
 import keycloak from '../auth/keycloak'
 import { transactionStatus } from '../shared/transaction'
@@ -44,24 +44,24 @@ export default function SendMoney({ wallets, onSuccess }: { wallets: Wallet[]; o
     setDestination(value)
   }
   async function lookup() {
-    if (!isValidHandle(destination)) {
-      setError('Enter a handle containing 6–32 letters, numbers or underscores, starting with a letter or number.')
+    if (!isValidRecipientQuery(destination)) {
+      setError('Enter a Nigerian phone number or a 10-digit PayFlow account number.')
       return
     }
     lookupController.current?.abort()
     const controller = new AbortController()
     lookupController.current = controller
     const sequence = ++lookupSequence.current
-    const requestedHandle = destination.trim()
+    const requestedQuery = destination.trim()
     setRecipient(null)
     setDraft(null)
     setLookupBusy(true)
     setError('')
     try {
-      const result = await resolveRecipient(requestedHandle, controller.signal)
+      const result = await resolveRecipient(requestedQuery, controller.signal)
       if (controller.signal.aborted || !isCurrentRecipientLookup(sequence, lookupSequence.current)) return
-      if (!recipientMatchesHandle(result, destination, sourceWallet?.id ?? '')) {
-        setError('The recipient could not be verified. Check the handle and try again.')
+      if (!recipientMatches(result, destination, sourceWallet?.id ?? '')) {
+        setError('The recipient could not be verified. Check the details and try again.')
         return
       }
       setRecipient(result)
@@ -88,7 +88,7 @@ export default function SendMoney({ wallets, onSuccess }: { wallets: Wallet[]; o
       crypto.randomUUID(),
     )
     if (!next) {
-      setError(recipientMatchesHandle(recipient, destination, sourceWallet.id)
+      setError(recipientMatches(recipient, destination, sourceWallet.id)
         ? 'Enter an amount from NGN 0.01 to 999,999,999,999.99 with at most two decimal places.'
         : 'Look up and verify the recipient before reviewing the transfer.')
       return
@@ -97,7 +97,7 @@ export default function SendMoney({ wallets, onSuccess }: { wallets: Wallet[]; o
     setDraft(next)
   }
   async function submit(current: Attempt, first: boolean) {
-    if (first && (!sourceWallet || !recipientMatchesHandle(recipient, destination, sourceWallet.id)
+    if (first && (!sourceWallet || !recipientMatches(recipient, destination, sourceWallet.id)
       || current.sourceWallet !== sourceWallet.id || current.destinationWallet !== recipient?.destination_wallet
       || current.amount !== Number(amount))) {
       setError('The recipient details changed. Look up the recipient again before confirming.')
@@ -151,15 +151,15 @@ export default function SendMoney({ wallets, onSuccess }: { wallets: Wallet[]; o
   return <section id="send-money" className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <h2 className="text-lg font-semibold">Send money</h2>
     {!attempt && !draft && <form onSubmit={prepare} className="mt-4 space-y-3">
-      <label className="block text-sm font-medium">Recipient handle<input value={destination} onChange={(event) => changeDestination(event.target.value)} required maxLength={32} autoComplete="off" aria-describedby="recipient-help" className="mt-1 block w-full rounded-lg border border-slate-300 p-2" /></label>
-      <p id="recipient-help" className="text-sm text-slate-600">Enter the recipient’s PayFlow handle to verify their registered name before sending.</p>
+      <label className="block text-sm font-medium">Phone or account number<input value={destination} onChange={(event) => changeDestination(event.target.value)} required maxLength={32} autoComplete="off" aria-describedby="recipient-help" className="mt-1 block w-full rounded-lg border border-slate-300 p-2" /></label>
+      <p id="recipient-help" className="text-sm text-slate-600">Enter the recipient’s phone number or PayFlow account number. We show the name on the account before you send.</p>
       <button type="button" disabled={lookupBusy || !sourceWallet} onClick={() => void lookup()} className={button}>{lookupBusy ? 'Looking up recipient…' : 'Find recipient'}</button>
-      {recipient && recipientMatchesHandle(recipient, destination, sourceWallet?.id ?? '') && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Recipient verified: <strong>{recipient.display_name}</strong> (@{recipient.handle})</p>}
+      {recipient && recipientMatches(recipient, destination, sourceWallet?.id ?? '') && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Recipient verified: <strong>{recipient.display_name}</strong> ({recipientLabel(recipient)})</p>}
       <label className="block text-sm font-medium">Amount (NGN)<input value={amount} onChange={(event) => setAmount(event.target.value)} type="text" inputMode="decimal" required placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 p-2" /></label>
       {eligible.length === 0 && <p className="text-sm text-slate-600">An active NGN wallet is required to send money.</p>}
-      <button disabled={!eligible.length || !recipientMatchesHandle(recipient, destination, sourceWallet?.id ?? '')} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Review transfer</button>
+      <button disabled={!eligible.length || !recipientMatches(recipient, destination, sourceWallet?.id ?? '')} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Review transfer</button>
     </form>}
-    {draft && !attempt && <div className="mt-4 space-y-3 text-sm"><h3 className="font-semibold">Confirm transfer</h3><p>Recipient: <strong>{recipient?.display_name}</strong> (@{recipient?.handle})</p><p>Amount: <strong>NGN {draft.amount.toFixed(2)}</strong></p><p>PayFlow verified this handle. Confirm the recipient and amount before sending.</p><div className="flex flex-wrap gap-2"><button disabled={busy || !recipientMatchesHandle(recipient, destination, sourceWallet?.id ?? '')} onClick={() => void submit(draft, true)} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? 'Sending…' : 'Confirm and send'}</button><button disabled={busy} onClick={() => { setDraft(null); setRecipient(null) }} className={button}>Change recipient</button><button disabled={busy} onClick={() => setDraft(null)} className={button}>Edit amount</button></div></div>}
+    {draft && !attempt && <div className="mt-4 space-y-3 text-sm"><h3 className="font-semibold">Confirm transfer</h3><p>Recipient: <strong>{recipient?.display_name}</strong> ({recipient && recipientLabel(recipient)})</p><p>Amount: <strong>NGN {draft.amount.toFixed(2)}</strong></p><p>PayFlow verified this recipient. Confirm the recipient and amount before sending.</p><div className="flex flex-wrap gap-2"><button disabled={busy || !recipientMatches(recipient, destination, sourceWallet?.id ?? '')} onClick={() => void submit(draft, true)} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? 'Sending…' : 'Confirm and send'}</button><button disabled={busy} onClick={() => { setDraft(null); setRecipient(null) }} className={button}>Change recipient</button><button disabled={busy} onClick={() => setDraft(null)} className={button}>Edit amount</button></div></div>}
     {attempt && <div className="mt-4 space-y-3 text-sm"><p>Amount: <strong>NGN {attempt.amount.toFixed(2)}</strong></p><p>Reference: <span className="break-all">{attempt.reference}</span></p><p role="status">{busy ? 'Checking transfer…' : attempt.rejected ? attempt.rejected : status === 'SUCCESSFUL' ? 'Transfer successful.' : status === 'FAILED' ? 'Transfer failed.' : status ? `Transfer status: ${transactionStatus(status)}.` : 'Transfer result is uncertain. Retry the same request to resolve it.'}</p>
       {!terminal && !attempt.receipt && <button disabled={busy} onClick={() => void submit(attempt, false)} className={button}>Retry same transfer</button>}
       {!terminal && attempt.receipt && <button disabled={busy} onClick={() => void check(attempt)} className={button}>Check status</button>}

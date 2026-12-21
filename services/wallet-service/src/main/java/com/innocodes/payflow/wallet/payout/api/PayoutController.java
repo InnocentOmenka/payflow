@@ -1,5 +1,6 @@
 package com.innocodes.payflow.wallet.payout.api;
 
+import com.innocodes.payflow.wallet.customer.application.CustomerService;
 import com.innocodes.payflow.wallet.payout.application.PayoutWorkflow;
 import com.innocodes.payflow.wallet.paystack.PaystackProvider;
 import com.innocodes.payflow.wallet.transfer.application.WalletOperations;
@@ -8,7 +9,10 @@ import com.innocodes.payflow.wallet.wallet.api.TransactionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -19,11 +23,17 @@ public class PayoutController {
   private final WalletOperations operations;
   private final PayoutWorkflow payouts;
   private final PaystackProvider provider;
+  private final CustomerService customers;
 
-  public PayoutController(WalletOperations operations, PayoutWorkflow payouts, PaystackProvider provider) {
+  public PayoutController(
+      WalletOperations operations,
+      PayoutWorkflow payouts,
+      PaystackProvider provider,
+      CustomerService customers) {
     this.operations = operations;
     this.payouts = payouts;
     this.provider = provider;
+    this.customers = customers;
   }
 
   public record Withdrawal(
@@ -61,6 +71,27 @@ public class PayoutController {
   public record RecipientRequest(
       @NotNull @Pattern(regexp = "[0-9]{10}") String accountNumber,
       @NotNull @Pattern(regexp = "[0-9]{3,6}") String bankCode) {}
+
+  /** Bank name enquiry (NUBAN + bank code), audited because it reveals an account holder's name. */
+  @PostMapping("/withdrawal-recipients/resolve")
+  Object resolveBankAccount(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody RecipientRequest body) {
+    customers.id(jwt, true);
+    String target = body.bankCode() + ":" + body.accountNumber().substring(6);
+    try {
+      var account = provider.resolveAccount(body.accountNumber(), body.bankCode());
+      customers.audit(jwt.getSubject(), "BANK_ACCOUNT_LOOKUP", target);
+      return ResponseEntity.ok()
+          .cacheControl(CacheControl.noStore())
+          .body(Map.of(
+              "account_number", account.accountNumber(),
+              "bank_code", account.bankCode(),
+              "account_name", account.accountName(),
+              "simulated", account.simulated()));
+    } catch (RuntimeException e) {
+      customers.audit(jwt.getSubject(), "BANK_ACCOUNT_LOOKUP_FAILED", target);
+      throw e;
+    }
+  }
 
   @PostMapping("/withdrawal-recipients")
   Object recipient(

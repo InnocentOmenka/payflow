@@ -554,6 +554,73 @@ class WalletIntegrationTest {
   }
 
   @Test
+  void phoneNumberBecomesAnAccountNumberForNameEnquiry() throws Exception {
+    Jwt alice = user("alice"), bob = user("bob");
+    register(alice);
+    UUID bobWallet = register(bob);
+    String aliceToken = token("alice", "CUSTOMER", "payflow-wallet-api");
+    String bobToken = token("bob", "CUSTOMER", "payflow-wallet-api");
+    var set = request("PUT", "/customers/phone", "{\"phone\":\"0803 123 4567\"}", bobToken);
+    assertEquals(200, set.statusCode());
+    assertTrue(set.body().contains("\"phone\":\"+2348031234567\""));
+    assertTrue(set.body().contains("\"account_number\":\"8031234567\""));
+    assertTrue(request("GET", "/customers", null, bobToken).body().contains("\"account_number\":\"8031234567\""));
+    // Same number in another form is idempotent; a different number cannot replace it.
+    assertEquals(200, request("PUT", "/customers/phone", "{\"phone\":\"+2348031234567\"}", bobToken).statusCode());
+    assertEquals(409, request("PUT", "/customers/phone", "{\"phone\":\"08099999999\"}", bobToken).statusCode());
+    assertEquals(409, request("PUT", "/customers/phone", "{\"phone\":\"08031234567\"}", aliceToken).statusCode());
+    assertEquals(400, request("PUT", "/customers/phone", "{\"phone\":\"01234567890\"}", aliceToken).statusCode());
+    for (String query : new String[] {"8031234567", "08031234567", "+234 803 123 4567"}) {
+      var found = request("POST", "/customers/recipients/resolve", "{\"recipient\":\"" + query + "\"}", aliceToken);
+      assertEquals(200, found.statusCode(), query);
+      assertTrue(found.body().contains(bobWallet.toString()), query);
+      assertTrue(found.body().contains("\"account_number\":\"8031234567\""), query);
+      assertFalse(found.body().contains("email"), query);
+      assertFalse(found.body().contains("\"id\""), query);
+    }
+    assertEquals(200, request("PUT", "/customers/handle", "{\"handle\":\"bob_123\"}", bobToken).statusCode());
+    assertEquals(200, request("POST", "/customers/recipients/resolve", "{\"recipient\":\"Bob_123\"}", aliceToken).statusCode());
+    assertEquals(404, request("POST", "/customers/recipients/resolve", "{\"recipient\":\"08031234567\"}", bobToken).statusCode());
+    assertEquals(404, request("POST", "/customers/recipients/resolve", "{\"recipient\":\"8070000000\"}", aliceToken).statusCode());
+    assertEquals(400, request("POST", "/customers/recipients/resolve", "{}", aliceToken).statusCode());
+    // A handle needs a letter, so nobody can register a handle that looks like someone's number.
+    assertEquals(400, request("PUT", "/customers/handle", "{\"handle\":\"8031234567\"}", aliceToken).statusCode());
+    assertEquals(
+        Integer.valueOf(6),
+        db.queryForObject("SELECT count(*) FROM audit_events WHERE action='RECIPIENT_LOOKUP'", Integer.class));
+    assertEquals(
+        Integer.valueOf(2),
+        db.queryForObject(
+            "SELECT count(*) FROM audit_events WHERE action='RECIPIENT_LOOKUP' AND target='not-found'", Integer.class));
+  }
+
+  @Test
+  void bankAccountNameEnquiryUsesTheProviderAndIsAudited() throws Exception {
+    register(user("alice"));
+    String aliceToken = token("alice", "CUSTOMER", "payflow-wallet-api");
+    var found = request(
+        "POST", "/withdrawal-recipients/resolve", "{\"accountNumber\":\"0123456789\",\"bankCode\":\"058\"}", aliceToken);
+    assertEquals(200, found.statusCode());
+    assertTrue(found.body().contains("\"account_name\":\"SIMULATED ACCOUNT 6789\""));
+    assertTrue(found.body().contains("\"simulated\":true"));
+    assertEquals(404, request(
+        "POST", "/withdrawal-recipients/resolve", "{\"accountNumber\":\"0001112222\",\"bankCode\":\"058\"}", aliceToken).statusCode());
+    assertEquals(400, request(
+        "POST", "/withdrawal-recipients/resolve", "{\"accountNumber\":\"12345\",\"bankCode\":\"058\"}", aliceToken).statusCode());
+    assertEquals(401, request(
+        "POST", "/withdrawal-recipients/resolve", "{\"accountNumber\":\"0123456789\",\"bankCode\":\"058\"}", null).statusCode());
+    assertEquals(404, request(
+        "POST", "/withdrawal-recipients/resolve", "{\"accountNumber\":\"0123456789\",\"bankCode\":\"058\"}",
+        token("stranger", "CUSTOMER", "payflow-wallet-api")).statusCode());
+    assertEquals(
+        List.of("BANK_ACCOUNT_LOOKUP", "BANK_ACCOUNT_LOOKUP_FAILED"),
+        db.queryForList("SELECT action FROM audit_events WHERE action LIKE 'BANK_ACCOUNT_LOOKUP%' ORDER BY created_at", String.class));
+    assertEquals(
+        List.of("058:6789", "058:2222"),
+        db.queryForList("SELECT target FROM audit_events WHERE action LIKE 'BANK_ACCOUNT_LOOKUP%' ORDER BY created_at", String.class));
+  }
+
+  @Test
   void apiValidatesJwtAudienceOwnershipAndAdminRoles() throws Exception {
     assertEquals(401, request("GET", "/wallets", null, null).statusCode());
     var unregistered = request("GET", "/customers", null, token("alice", "CUSTOMER", "payflow-wallet-api"));
@@ -942,7 +1009,7 @@ class WalletIntegrationTest {
     var unavailableProvider =
         new HttpPaystack("sk_test_fixture_not_a_real_key", "fixture-integration");
     var controller =
-        new PayoutController(operations, payouts, unavailableProvider);
+        new PayoutController(operations, payouts, unavailableProvider, customers);
     var failure =
         assertThrows(
             DomainFailure.class,

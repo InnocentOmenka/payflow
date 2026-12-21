@@ -21,6 +21,14 @@ public interface PaystackProvider {
 
   record Recipient(String code, String accountName, String bankCode, String last4) {}
 
+  /** Result of a bank name enquiry: who owns this account number at this bank. */
+  record BankAccount(String accountNumber, String bankCode, String accountName, boolean simulated) {}
+
+  default BankAccount resolveAccount(String account, String bank) {
+    throw new DomainFailure(
+        org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "ACCOUNT_LOOKUP_NOT_CONFIGURED");
+  }
+
   record Transfer(
       String reference,
       long amountMinor,
