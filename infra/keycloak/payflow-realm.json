@@ -1,5 +1,5 @@
 {
-  "realm": "payflow2",
+  "realm": "payflow",
   "enabled": true,
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
@@ -22,7 +22,7 @@
         "name": "SUPPORT"
       },
       {
-        "name": "default-roles-payflow2",
+        "name": "default-roles-payflow",
         "composite": true,
         "composites": {
           "realm": [
@@ -33,7 +33,7 @@
     ]
   },
   "defaultRole": {
-    "name": "default-roles-payflow2"
+    "name": "default-roles-payflow"
   },
   "clients": [
     {

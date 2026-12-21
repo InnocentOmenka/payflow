@@ -28,12 +28,12 @@ class KeycloakRealmTest {
           .withEnv("JAVA_OPTS_KC_HEAP", "-Xms128m -Xmx256m")
           .withCopyFileToContainer(
               MountableFile.forHostPath(
-                  Path.of("../../infra/keycloak/payflow2-realm.json").toAbsolutePath()),
-              "/opt/keycloak/data/import/payflow2.json")
+                  Path.of("../../infra/keycloak/payflow-realm.json").toAbsolutePath()),
+              "/opt/keycloak/data/import/payflow.json")
           .withCommand("start-dev", "--import-realm")
           .withExposedPorts(8080)
           .waitingFor(
-              Wait.forHttp("/realms/payflow2/.well-known/openid-configuration").forStatusCode(200))
+              Wait.forHttp("/realms/payflow/.well-known/openid-configuration").forStatusCode(200))
           .withStartupTimeout(Duration.ofMinutes(2));
 
   final JsonMapper json = JsonMapper.builder().build();
@@ -46,13 +46,13 @@ class KeycloakRealmTest {
     var discovery =
         http.send(
             HttpRequest.newBuilder(
-                    URI.create(base + "/realms/payflow2/.well-known/openid-configuration"))
+                    URI.create(base + "/realms/payflow/.well-known/openid-configuration"))
                 .GET()
                 .build(),
             HttpResponse.BodyHandlers.ofString());
     assertEquals(200, discovery.statusCode());
     var metadata = json.readTree(discovery.body());
-    assertEquals(base + "/realms/payflow2", metadata.path("issuer").asText());
+    assertEquals(base + "/realms/payflow", metadata.path("issuer").asText());
     var adminResponse =
         form(
             http,
@@ -92,7 +92,7 @@ class KeycloakRealmTest {
                         false))));
     var created =
         http.send(
-            HttpRequest.newBuilder(URI.create(base + "/admin/realms/payflow2/users"))
+            HttpRequest.newBuilder(URI.create(base + "/admin/realms/payflow/users"))
                 .header("Authorization", "Bearer " + admin)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(user))
@@ -125,7 +125,7 @@ class KeycloakRealmTest {
     var login =
         http.send(
             HttpRequest.newBuilder(
-                    URI.create(base + "/realms/payflow2/protocol/openid-connect/auth?" + query))
+                    URI.create(base + "/realms/payflow/protocol/openid-connect/auth?" + query))
                 .GET()
                 .build(),
             HttpResponse.BodyHandlers.ofString());
@@ -187,7 +187,7 @@ class KeycloakRealmTest {
     var tokens =
         form(
             http,
-            base + "/realms/payflow2/protocol/openid-connect/token",
+            base + "/realms/payflow/protocol/openid-connect/token",
             Map.of(
                 "client_id",
                 "payflow-wallet-portal",
@@ -211,14 +211,14 @@ class KeycloakRealmTest {
     assertEquals(
         "payflow-wallet-portal",
         com.innocodes.payflow.security.KeycloakAccessTokens.decoder(
-                base + "/realms/payflow2", metadata.path("jwks_uri").asText(), "payflow-wallet-api")
+                base + "/realms/payflow", metadata.path("jwks_uri").asText(), "payflow-wallet-api")
             .decode(token)
             .getClaimAsString("azp"));
     var clients =
         http.send(
             HttpRequest.newBuilder(
                     URI.create(
-                        base + "/admin/realms/payflow2/clients?clientId=payflow-observability"))
+                        base + "/admin/realms/payflow/clients?clientId=payflow-observability"))
                 .header("Authorization", "Bearer " + admin)
                 .GET()
                 .build(),
@@ -229,7 +229,7 @@ class KeycloakRealmTest {
         http.send(
             HttpRequest.newBuilder(
                     URI.create(
-                        base + "/admin/realms/payflow2/clients/" + clientId + "/client-secret"))
+                        base + "/admin/realms/payflow/clients/" + clientId + "/client-secret"))
                 .header("Authorization", "Bearer " + admin)
                 .GET()
                 .build(),
@@ -240,7 +240,7 @@ class KeycloakRealmTest {
     var machine =
         form(
             http,
-            base + "/realms/payflow2/protocol/openid-connect/token",
+            base + "/realms/payflow/protocol/openid-connect/token",
             Map.of(
                 "grant_type",
                 "client_credentials",
@@ -251,7 +251,7 @@ class KeycloakRealmTest {
     assertEquals(200, machine.statusCode());
     var machineJwt =
         com.innocodes.payflow.security.KeycloakAccessTokens.decoder(
-                base + "/realms/payflow2", metadata.path("jwks_uri").asText(), "payflow-wallet-api")
+                base + "/realms/payflow", metadata.path("jwks_uri").asText(), "payflow-wallet-api")
             .decode(json.readTree(machine.body()).path("access_token").asText());
     assertTrue(
         Arrays.asList(machineJwt.getClaimAsString("scope").split(" ")).contains("metrics.read"));
@@ -259,7 +259,7 @@ class KeycloakRealmTest {
     var denied =
         form(
             http,
-            base + "/realms/payflow2/protocol/openid-connect/token",
+            base + "/realms/payflow/protocol/openid-connect/token",
             Map.of(
                 "client_id",
                 "payflow-wallet-portal",

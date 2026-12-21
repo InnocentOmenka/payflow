@@ -697,7 +697,7 @@ class WalletIntegrationTest {
               "--quiet",
               "--summary-export",
               java.nio.file.Path.of("target/k6-read-summary.json").toAbsolutePath().toString(),
-              java.nio.file.Path.of("../../tests/performance/payflow2-load.js")
+              java.nio.file.Path.of("../../tests/performance/payflow-load.js")
                   .toAbsolutePath()
                   .toString());
       command

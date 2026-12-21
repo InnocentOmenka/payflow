@@ -1,5 +1,5 @@
-# Independent opt-in developer stack. Never use this file to recreate legacy infrastructure.
-name: payflow2
+# Local PayFlow stack: wallet database, Redis and Keycloak (realm "payflow").
+name: payflow-local
 services:
   wallet-db:
     image: postgres:17
@@ -47,7 +47,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${PAYFLOW2_ADMIN_USERNAME:?Supply isolated admin user}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${PAYFLOW2_ADMIN_PASSWORD:?Supply isolated admin password}
     ports: ['127.0.0.1:8280:8080']
-    volumes: ['./infra/keycloak/payflow2-realm.json:/opt/keycloak/data/import/payflow2-realm.json:ro']
+    volumes: ['./infra/keycloak/payflow-realm.json:/opt/keycloak/data/import/payflow-realm.json:ro']
     depends_on:
       identity-db:
         condition: service_healthy

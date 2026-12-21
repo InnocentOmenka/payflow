@@ -64,8 +64,8 @@ payflow:
   diagnostics:
     enabled: ${PAYFLOW_DIAGNOSTICS_ENABLED:false}
   platform:
-    issuer: ${PAYFLOW_PLATFORM_ISSUER:http://localhost:8280/realms/payflow2}
-    jwks: ${PAYFLOW_PLATFORM_JWKS:http://localhost:8280/realms/payflow2/protocol/openid-connect/certs}
+    issuer: ${PAYFLOW_PLATFORM_ISSUER:http://localhost:8280/realms/payflow}
+    jwks: ${PAYFLOW_PLATFORM_JWKS:http://localhost:8280/realms/payflow/protocol/openid-connect/certs}
   rate-limit:
     enabled: ${PAYFLOW_RATE_LIMIT_ENABLED:false}
 

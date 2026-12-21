@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Demo helper for the ISOLATED local stack (docker-compose.payflow2.yml) only.
+"""Demo helper for the ISOLATED local stack (docker-compose.yml) only.
 
 PayFlow has no admin UI, and the platform honours realm roles only in tokens issued
 to the browser client `payflow-wallet-portal` (service-account tokens never act as
@@ -8,10 +8,10 @@ way a browser does: Authorization Code + PKCE through the Keycloak login form. D
 password grant stays disabled. Passwords are random, kept in a private 0600 file and
 never printed. Never point this at a shared or production Keycloak.
 
-    python3 infra/scripts/payflow2-demo.py setup
-    python3 infra/scripts/payflow2-demo.py smoke            # full end-to-end journey
-    python3 infra/scripts/payflow2-demo.py map-merchant <handle> <CODE> "<Display name>"
-    python3 infra/scripts/payflow2-demo.py settle-funding <handle> [success|failed]
+    python3 infra/scripts/payflow-demo.py setup
+    python3 infra/scripts/payflow-demo.py smoke            # full end-to-end journey
+    python3 infra/scripts/payflow-demo.py map-merchant <handle> <CODE> "<Display name>"
+    python3 infra/scripts/payflow-demo.py settle-funding <handle> [success|failed]
 """
 import argparse
 import base64
@@ -29,11 +29,12 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ENV_FILE = ROOT / ".local-private" / "payflow2.env"
-USERS_FILE = ROOT / ".local-private" / "payflow2-demo-users.json"
+ENV_FILE = ROOT / ".local-private" / "payflow.env"
+USERS_FILE = ROOT / ".local-private" / "payflow-demo-users.json"
+SMTP_FILE = ROOT / ".local-private" / "keycloak-smtp.env"
 KEYCLOAK = "http://localhost:8280"
 GATEWAY = "http://localhost:8088"
-REALM, PORTAL = "payflow2", "payflow-wallet-portal"
+REALM, PORTAL = "payflow", "payflow-wallet-portal"
 REDIRECT = "http://localhost:5173/"
 # username -> (first name, last name, extra realm role, wallet handle)
 DEMO_USERS = {
@@ -85,8 +86,28 @@ def admin_cli_token() -> str:
     return body["access_token"]
 
 
+def configure_email(admin: str, base: str) -> None:
+    """Give the realm SMTP settings from the private file, so forgot-password and verification emails send."""
+    if not SMTP_FILE.exists():
+        print(f"No {SMTP_FILE.name}: password-reset emails will not be sent (see infra/keycloak/SMTP-SETUP.md).")
+        return
+    pairs = (line.split("=", 1) for line in private(SMTP_FILE).splitlines() if "=" in line and not line.startswith("#"))
+    smtp = {k.strip(): v.strip() for k, v in pairs}
+    _, realm = http("GET", base, admin)
+    realm["smtpServer"] = {
+        "host": smtp["SMTP_HOST"], "port": smtp["SMTP_PORT"], "from": smtp["SMTP_FROM"],
+        "fromDisplayName": smtp.get("SMTP_FROM_DISPLAY_NAME", "PayFlow"), "auth": smtp.get("SMTP_AUTH", "true"),
+        "starttls": smtp.get("SMTP_STARTTLS", "true"), "ssl": "false",
+        "user": smtp["SMTP_USER"], "password": smtp["SMTP_PASSWORD"]}
+    status, _ = http("PUT", base, admin, realm)
+    if status != 204:
+        raise SystemExit(f"Saving realm email settings failed with HTTP {status}")
+    print("Realm email (SMTP) configured from the private file; forgot-password emails will now send.")
+
+
 def setup() -> None:
     admin, base = admin_cli_token(), f"{KEYCLOAK}/admin/realms/{REALM}"
+    configure_email(admin, base)
     passwords = json.loads(private(USERS_FILE)) if USERS_FILE.exists() else {}
     for username, (first, last, role, _) in DEMO_USERS.items():
         # The realm uses email as the username.
@@ -153,7 +174,7 @@ def login(username: str) -> str:
 def query(sql: str, handle: str) -> str:
     """Read-only lookup in the demo wallet database; the handle is a psql variable, never concatenated."""
     result = subprocess.run(
-        ["docker", "exec", "-i", "payflow2-wallet-db-1", "psql", "-U", env()["WALLET_DATABASE_USERNAME"], "-d", "payflow_wallet",
+        ["docker", "exec", "-i", "payflow-local-wallet-db-1", "psql", "-U", env()["WALLET_DATABASE_USERNAME"], "-d", "payflow_wallet",
          "-tA", "-v", f"handle={handle.lower()}", "-v", "ON_ERROR_STOP=1"], input=sql, capture_output=True, text=True, check=True)
     if not result.stdout.strip():
         raise SystemExit(f"No match for handle '{handle}'")
