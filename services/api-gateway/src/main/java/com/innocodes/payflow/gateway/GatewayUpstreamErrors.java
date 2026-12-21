@@ -18,6 +18,6 @@ public class GatewayUpstreamErrors {
         var status = timeout ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.BAD_GATEWAY;
         return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(Map.of(
                 "status", status.value(), "error", status.getReasonPhrase(),
-                "message", timeout ? "Payment service timed out" : "Payment service unavailable"));
+                "message", timeout ? "Wallet service timed out" : "Wallet service unavailable"));
     }
 }

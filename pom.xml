@@ -19,30 +19,14 @@
     <packaging>pom</packaging>
 
     <name>PayFlow</name>
-    <description>Distributed Payment Processing Platform</description>
+    <description>Digital wallet platform with an AI customer assistant</description>
 
     <modules>
-        <module>shared/event-contracts</module>
-        <module>shared/webhook-support</module>
         <module>shared/security-support</module>
         <module>shared/traffic-support</module>
         <module>services/api-gateway</module>
-        <module>services/merchant-service</module>
-        <module>services/payment-service</module>
-        <module>services/transaction-processor</module>
-        <module>services/ledger-service</module>
-        <module>services/notification-service</module>
         <module>services/wallet-service</module>
     </modules>
-
-    <profiles>
-        <profile>
-            <id>payment-lifecycle</id>
-            <modules>
-                <module>integration-tests/payment-lifecycle</module>
-            </modules>
-        </profile>
-    </profiles>
 
     <properties>
         <java.version>21</java.version>

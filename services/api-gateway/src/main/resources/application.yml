@@ -10,16 +10,6 @@ spring:
               uri: ${PAYFLOW_WALLET_SERVICE_URL:http://localhost:8087}
               predicates:
                 - Path=/api/v1/platform/**,/api/v1/customers,/api/v1/customers/**,/api/v1/wallets,/api/v1/wallets/**,/api/v1/transactions,/api/v1/transactions/**,/api/v1/transfers,/api/v1/transfers/**,/api/v1/merchant-payments,/api/v1/merchant-payments/**,/api/v1/fundings,/api/v1/fundings/**,/api/v1/withdrawals,/api/v1/withdrawals/**,/api/v1/withdrawal-recipients,/api/v1/withdrawal-recipients/**,/api/v1/notifications,/api/v1/notifications/**
-            - id: payment-create
-              uri: ${PAYFLOW_PAYMENT_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - Path=/api/v1/payments
-                - Method=POST
-            - id: payment-retrieve
-              uri: ${PAYFLOW_PAYMENT_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - Path=/api/v1/payments/{paymentId}
-                - Method=GET
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -33,13 +23,6 @@ spring:
       redirects: dont-follow
       imperative:
         factory: jdk
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${PAYFLOW_JWT_ISSUER:http://localhost:8180/realms/payflow}
-          jwk-set-uri: ${PAYFLOW_JWT_JWK_SET_URI:http://localhost:8180/realms/payflow/protocol/openid-connect/certs}
-          audiences: ${PAYFLOW_GATEWAY_JWT_AUDIENCE:payflow-payment-api}
 
 server:
   port: ${GATEWAY_SERVER_PORT:8080}

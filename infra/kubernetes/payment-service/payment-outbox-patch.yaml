@@ -1,8 +1,0 @@
-# Apply only to a one-replica Recreate Deployment after confirming no host publisher.
-spec:
-  template:
-    spec:
-      containers:
-        - name: payment-service
-          image: payflow-payment-service:integration-r2
-          imagePullPolicy: Never

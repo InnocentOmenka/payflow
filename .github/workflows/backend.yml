@@ -15,7 +15,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B -ntp -Ppayment-lifecycle verify
+      - run: mvn -B -ntp verify
       - run: python3 -m unittest discover -s tests/operations -v
       - run: git diff --check
       - run: docker build -f services/wallet-service/Dockerfile -t payflow-wallet-service:ci .

@@ -4,26 +4,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
-import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.*;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.web.client.RestTemplate;
 
-/** The Slice 1 Keycloak access-token contract, not a token issuer or tenant resolver. */
+/** Strict Keycloak access-token validation shared by the gateway and the wallet service. */
 public final class KeycloakAccessTokens {
     private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
-    private static final Map<String, Set<String>> ROLES = Map.of(
-            "payflow-merchant-api", Set.of("merchant-admin", "merchant-operator", "platform-admin", "access-resolver"),
-            "payflow-payment-api", Set.of("merchant-admin", "merchant-operator"));
-    private static final Map<String, Set<String>> SCOPES = Map.of(
-            "payflow-merchant-api", Set.of("merchant.read", "merchant.profile.write", "merchant.lifecycle.manage",
-                    "merchant.bindings.manage", "webhook.read", "webhook.manage", "webhook.key.provision", "merchant.access.resolve"),
-            "payflow-payment-api", Set.of("payment.read", "payment.create"));
-
     private KeycloakAccessTokens() {}
 
     public static JwtDecoder decoder(String issuer, String jwks, String audience) {
@@ -89,29 +78,5 @@ public final class KeycloakAccessTokens {
             }
         }
         return true;
-    }
-
-    public static Converter<Jwt, Collection<GrantedAuthority>> authorities(String audience) {
-        return jwt -> {
-            Set<GrantedAuthority> result = new LinkedHashSet<>();
-            String scope = jwt.getClaimAsString("scope");
-            if (scope != null) {
-                for (String name : scope.split("\\s+")) {
-                    if (SCOPES.getOrDefault(audience, Set.of()).contains(name)) {
-                        result.add(new SimpleGrantedAuthority("SCOPE_" + name));
-                    }
-                }
-            }
-            Map<String, Object> resources = jwt.getClaim("resource_access");
-            if (resources != null && resources.get(audience) instanceof Map<?, ?> resource
-                    && resource.get("roles") instanceof Collection<?> roles) {
-                for (Object role : roles) {
-                    if (ROLES.getOrDefault(audience, Set.of()).contains(role)) {
-                        result.add(new SimpleGrantedAuthority("ROLE_" + role));
-                    }
-                }
-            }
-            return result;
-        };
     }
 }

@@ -6,17 +6,10 @@ WORKDIR /workspace
 
 # Maven reads every default reactor module POM, but builds only -pl and -am.
 COPY pom.xml pom.xml
-COPY shared/event-contracts/pom.xml shared/event-contracts/pom.xml
-COPY shared/webhook-support/pom.xml shared/webhook-support/pom.xml
 COPY shared/security-support/pom.xml shared/security-support/pom.xml
 COPY shared/traffic-support/pom.xml shared/traffic-support/pom.xml
 COPY services/wallet-service/pom.xml services/wallet-service/pom.xml
 COPY services/api-gateway/pom.xml services/api-gateway/pom.xml
-COPY services/merchant-service/pom.xml services/merchant-service/pom.xml
-COPY services/payment-service/pom.xml services/payment-service/pom.xml
-COPY services/transaction-processor/pom.xml services/transaction-processor/pom.xml
-COPY services/ledger-service/pom.xml services/ledger-service/pom.xml
-COPY services/notification-service/pom.xml services/notification-service/pom.xml
 
 COPY shared/security-support/src/main/ shared/security-support/src/main/
 COPY shared/traffic-support/src/main/ shared/traffic-support/src/main/

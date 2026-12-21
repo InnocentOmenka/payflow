@@ -70,9 +70,9 @@ class GatewaySecurityIntegrationTest {
                     if (dropConnection) return;
                     if (upstreamDelay > 0) Thread.sleep(upstreamDelay);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.getResponseHeaders().set("X-Upstream-Test", "payment");
+                    exchange.getResponseHeaders().set("X-Upstream-Test", "wallet");
                     if (upstreamStatus == 302) exchange.getResponseHeaders().set("Location", "/redirect-target");
-                    byte[] response = "{\"source\":\"payment\"}".getBytes(StandardCharsets.UTF_8);
+                    byte[] response = "{\"source\":\"wallet\"}".getBytes(StandardCharsets.UTF_8);
                     exchange.sendResponseHeaders(upstreamStatus, response.length);
                     try (var output = exchange.getResponseBody()) { output.write(response); }
                 } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
@@ -83,11 +83,6 @@ class GatewaySecurityIntegrationTest {
     }
 
     @DynamicPropertySource static void identity(DynamicPropertyRegistry properties) {
-        properties.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> ISSUER);
-        properties.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-                () -> "http://127.0.0.1:" + JWKS.getAddress().getPort() + "/jwks");
-        properties.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> "payflow-payment-api");
-        properties.add("PAYFLOW_PAYMENT_SERVICE_URL", () -> upstreamUrl());
         properties.add("PAYFLOW_WALLET_SERVICE_URL", () -> upstreamUrl());
         properties.add("payflow.platform.issuer", () -> ISSUER);
         properties.add("payflow.platform.jwks", () -> "http://127.0.0.1:" + JWKS.getAddress().getPort() + "/jwks");
@@ -129,12 +124,11 @@ class GatewaySecurityIntegrationTest {
 
     Map<String, Object> claims() {
         var claims = new HashMap<String, Object>();
-        claims.put("iss", ISSUER); claims.put("sub", "merchant-user");
-        claims.put("azp", "payflow-portal"); claims.put("aud", List.of("payflow-payment-api"));
+        claims.put("iss", ISSUER); claims.put("sub", "customer-a");
+        claims.put("azp", "payflow-wallet-portal"); claims.put("aud", List.of("payflow-wallet-api"));
         claims.put("typ", "Bearer"); claims.put("iat", Date.from(Instant.now().minusSeconds(5)));
         claims.put("exp", Date.from(Instant.now().plusSeconds(300)));
-        claims.put("scope", "payment.create payment.read");
-        claims.put("resource_access", Map.of("payflow-payment-api", Map.of("roles", List.of("merchant-admin"))));
+        claims.put("realm_access", Map.of("roles", List.of("CUSTOMER")));
         return claims;
     }
     String token(Map<String, Object> claims, RSAKey key) throws Exception {
@@ -151,20 +145,12 @@ class GatewaySecurityIntegrationTest {
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
     void denied(HttpResponse<String> response, int status) {
-        assertTrue(FORWARDED.isEmpty(), "Denied requests must not reach Payment");
+        assertTrue(FORWARDED.isEmpty(), "Denied requests must not reach the wallet service");
         assertEquals(status, response.statusCode());
         assertEquals(status, json.readTree(response.body()).get("status").asInt());
         assertEquals("no-store", response.headers().firstValue("Cache-Control").orElseThrow());
         assertTrue(response.headers().allValues("Set-Cookie").isEmpty());
         if (status == 401) assertEquals("Bearer", response.headers().firstValue("WWW-Authenticate").orElseThrow());
-    }
-
-    @Test void platformHasIndependentAudienceAndRolePolicy() throws Exception {
-        denied(request("GET", "/api/v1/wallets", "Bearer " + token(claims(), KEY)),401);
-        var walletClaims=claims();walletClaims.put("aud",List.of("payflow-wallet-api"));walletClaims.put("azp","payflow-wallet-portal");walletClaims.put("realm_access",Map.of("roles",List.of("CUSTOMER")));
-        var response=request("GET","/api/v1/wallets","Bearer "+token(walletClaims,KEY));
-        assertEquals(200,response.statusCode());assertEquals(1,FORWARDED.size());
-        assertNull(FORWARDED.getFirst().header("X-User-Id"));
     }
 
     @ParameterizedTest
@@ -174,36 +160,30 @@ class GatewaySecurityIntegrationTest {
             "/api/v1/withdrawals", "/api/v1/withdrawal-recipients", "/api/v1/notifications"})
     void customerRoutesUseWalletSecurityAndForwardUnchanged(String path) throws Exception {
         denied(request("GET", path, null), 401);
-        var walletClaims = claims();
-        walletClaims.put("aud", List.of("payflow-wallet-api"));
-        walletClaims.put("azp", "payflow-wallet-portal");
-        walletClaims.put("realm_access", Map.of("roles", List.of("CUSTOMER")));
-        var response = request("GET", path, "Bearer " + token(walletClaims, KEY));
+        var response = request("GET", path, "Bearer " + token(claims(), KEY));
         assertEquals(200, response.statusCode());
         assertEquals(path, FORWARDED.getFirst().path());
+        assertNull(FORWARDED.getFirst().header("X-User-Id"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"issuer", "audience", "expired", "signature"})
+    @ValueSource(strings = {"issuer", "audience", "expired", "subject", "signature"})
     void walletRoutesRejectInvalidTokens(String failure) throws Exception {
-        var walletClaims = claims();
-        walletClaims.put("aud", List.of("payflow-wallet-api"));
-        walletClaims.put("azp", "payflow-wallet-portal");
-        walletClaims.put("realm_access", Map.of("roles", List.of("CUSTOMER")));
+        var claims = claims();
         switch (failure) {
-            case "issuer" -> walletClaims.put("iss", "https://untrusted.invalid");
-            case "audience" -> walletClaims.put("aud", List.of("payflow-payment-api"));
-            case "expired" -> walletClaims.put("exp", Date.from(Instant.now().minusSeconds(120)));
+            case "issuer" -> claims.put("iss", "https://untrusted.invalid");
+            case "audience" -> claims.put("aud", List.of("another-api"));
+            case "expired" -> claims.put("exp", Date.from(Instant.now().minusSeconds(120)));
+            case "subject" -> claims.remove("sub");
         }
         RSAKey signingKey = failure.equals("signature") ? new RSAKeyGenerator(2048).generate() : KEY;
-        denied(request("GET", "/api/v1/customers", "Bearer " + token(walletClaims, signingKey)), 401);
+        denied(request("GET", "/api/v1/customers", "Bearer " + token(claims, signingKey)), 401);
     }
 
     @Test void realServletApplicationStartsAndHealthIsMinimalAndAnonymous() throws Exception {
         assertTrue(context.getWebServer().getPort() > 0);
         assertEquals(2, security.getFilterChains().size());
-        assertEquals(List.of("wallet-platform", "payment-create", "payment-retrieve"),
-                gateway.getRoutes().stream().map(route -> route.getId()).toList());
+        assertEquals(List.of("wallet-platform"), gateway.getRoutes().stream().map(route -> route.getId()).toList());
         assertTrue(gateway.getRoutesMap().isEmpty());
         var response = request("GET", "/actuator/health", null);
         assertEquals(200, response.statusCode());
@@ -216,22 +196,20 @@ class GatewaySecurityIntegrationTest {
         for(String path:List.of("/actuator/health/liveness","/actuator/health/readiness")) {
             var probe=request("GET",path,null);assertEquals(200,probe.statusCode());assertNull(json.readTree(probe.body()).get("components"));
         }
-        var machine=claims();machine.put("aud",List.of("payflow-wallet-api"));machine.put("azp","payflow-observability");machine.put("scope","metrics.read");
+        var machine=claims();machine.put("azp","payflow-observability");machine.put("scope","metrics.read");machine.remove("realm_access");
         var response=HTTP.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+context.getWebServer().getPort()+"/actuator/prometheus")).header("Authorization","Bearer "+token(machine,KEY)).GET().build(),HttpResponse.BodyHandlers.ofString());
         assertEquals(200,response.statusCode());assertTrue(response.body().contains("jvm_memory_used_bytes"));assertTrue(FORWARDED.isEmpty());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/payments", "/api/v1/merchants", "/internal/v1/merchant-access/resolve",
-            "/internal/test-sentinel", "/actuator", "/actuator/info", "/actuator/gateway/routes",
-            "/actuator/prometheus", "/unknown"})
+    @ValueSource(strings = {"/api/v1/payments", "/api/v1/merchants", "/internal/test-sentinel", "/actuator",
+            "/actuator/info", "/actuator/gateway/routes", "/actuator/prometheus", "/unknown"})
     void anonymousRequestsAre401EvenWithSpoofedHeaders(String path) throws Exception {
         denied(request("GET", path, null), 401);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/payments",
-            "/api/v1/merchants", "/internal/v1/merchant-access/resolve", "/internal/test-sentinel",
+    @ValueSource(strings = {"/api/v1/payments", "/api/v1/merchants", "/internal/test-sentinel",
             "/actuator/info", "/actuator/gateway/routes", "/unknown"})
     void validJwtCannotReachUnapprovedPaths(String path) throws Exception {
         denied(request("GET", path, "Bearer " + token(claims(), KEY)), 403);
@@ -240,35 +218,21 @@ class GatewaySecurityIntegrationTest {
     @ParameterizedTest @ValueSource(strings = {"POST", "PUT", "DELETE", "OPTIONS"})
     void writesAndNonGetHealthRemainProtected(String method) throws Exception {
         denied(request(method, "/actuator/health", null), 401);
-        if (!method.equals("POST")) denied(request(method, "/api/v1/payments", "Bearer " + token(claims(), KEY)), 403);
-        denied(request(method, "/internal/v1/merchant-access/resolve", "Bearer " + token(claims(), KEY)), 403);
+        denied(request(method, "/unknown", "Bearer " + token(claims(), KEY)), 403);
     }
 
     @Test void malformedTokenAndBasicAuthenticationAreRejected() throws Exception {
-        denied(request("GET", "/api/v1/payments", "Bearer invalid"), 401);
-        denied(request("GET", "/api/v1/payments", "Basic Zm9vOmJhcg=="), 401);
+        denied(request("GET", "/api/v1/wallets", "Bearer invalid"), 401);
+        denied(request("GET", "/api/v1/wallets", "Basic Zm9vOmJhcg=="), 401);
         denied(request("GET", "/actuator/health", "Bearer invalid"), 401);
     }
 
-    @ParameterizedTest @ValueSource(strings = {"issuer", "audience", "expired", "subject", "signature"})
-    void signedInvalidTokensAreRejected(String condition) throws Exception {
-        var claims = claims();
-        switch (condition) {
-            case "issuer" -> claims.put("iss", "https://untrusted.invalid");
-            case "audience" -> claims.put("aud", List.of("payflow-merchant-api"));
-            case "expired" -> claims.put("exp", Date.from(Instant.now().minusSeconds(120)));
-            case "subject" -> claims.remove("sub");
-        }
-        RSAKey signingKey = condition.equals("signature") ? new RSAKeyGenerator(2048).generate() : KEY;
-        denied(request("GET", "/api/v1/payments", "Bearer " + token(claims, signingKey)), 401);
-    }
-
-    HttpResponse<String> create(String authorization, String body) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + context.getWebServer().getPort() + "/api/v1/payments"))
+    HttpResponse<String> transfer(String authorization, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + context.getWebServer().getPort() + "/api/v1/transfers"))
                 .timeout(Duration.ofSeconds(5)).header("Content-Type", "application/json")
                 .header("Idempotency-Key", "gateway-test-key")
                 .header("X-User-Id", "spoofed").header("x-MERCHANT-id", "MER-SPOOFED")
-                .header("X-User-Roles", "platform-admin").header("X-Roles", "platform-admin")
+                .header("X-User-Roles", "ADMIN").header("X-Roles", "ADMIN")
                 .header("X-Principal-Subject", "spoofed").header("X-Authenticated-User", "spoofed")
                 .header("X-Issuer", "https://untrusted.invalid")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
@@ -276,94 +240,73 @@ class GatewaySecurityIntegrationTest {
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    @ParameterizedTest @ValueSource(strings = {"merchant-admin", "merchant-operator"})
-    void createsPaymentWithOriginalBearerBodyAndIdempotencyKeyAndStripsIdentityHeaders(String role) throws Exception {
-        upstreamStatus = 202;
-        var claims = claims(); claims.put("scope", "payment.create");
-        claims.put("resource_access", Map.of("payflow-payment-api", Map.of("roles", List.of(role))));
-        String authorization = "Bearer " + token(claims, KEY);
-        String body = "{\"merchantId\":\"MER-TEST\",\"reference\":\"ORDER-1\",\"amount\":10.00,\"currency\":\"NGN\"}";
-        var response = create(authorization, body);
-        assertEquals(202, response.statusCode());
-        assertEquals("{\"source\":\"payment\"}", response.body());
+    @Test void forwardsWritesWithOriginalBearerBodyAndIdempotencyKeyAndStripsIdentityHeaders() throws Exception {
+        String authorization = "Bearer " + token(claims(), KEY);
+        String body = "{\"amount\":10.00,\"currency\":\"NGN\",\"reference\":\"ORDER-1\"}";
+        var response = transfer(authorization, body);
+        assertEquals(200, response.statusCode());
+        assertEquals("{\"source\":\"wallet\"}", response.body());
         assertEquals(1, FORWARDED.size());
         var forwarded = FORWARDED.getFirst();
-        assertEquals("POST", forwarded.method()); assertEquals("/api/v1/payments", forwarded.path());
+        assertEquals("POST", forwarded.method()); assertEquals("/api/v1/transfers", forwarded.path());
         assertEquals(body, forwarded.body());
         assertTrue(authorization.equals(forwarded.header("Authorization")), "Original bearer header must be preserved");
         assertEquals("gateway-test-key", forwarded.header("Idempotency-Key"));
-        assertTrue(org.springframework.http.MediaType.APPLICATION_JSON.isCompatibleWith(
-                org.springframework.http.MediaType.parseMediaType(forwarded.header("Content-Type"))));
         for (String name : List.of("X-User-Id", "X-Merchant-Id", "X-User-Roles", "X-Roles", "X-Principal-Subject",
                 "X-Authenticated-User", "X-Issuer", "Forwarded", "X-Forwarded-For")) assertNull(forwarded.header(name));
     }
 
-    @ParameterizedTest @ValueSource(strings = {"merchant-admin", "merchant-operator"})
-    void retrievesPaymentWithUnchangedPathQueryAndBearer(String role) throws Exception {
-        var claims = claims(); claims.put("scope", "payment.read");
-        claims.put("resource_access", Map.of("payflow-payment-api", Map.of("roles", List.of(role))));
-        String authorization = "Bearer " + token(claims, KEY);
-        String path = "/api/v1/payments/00000000-0000-0000-0000-000000000001?view=test";
+    @Test void readsKeepPathQueryAndBearer() throws Exception {
+        String authorization = "Bearer " + token(claims(), KEY);
+        String path = "/api/v1/transactions/00000000-0000-0000-0000-000000000001?view=test";
         var response = request("GET", path, authorization);
         assertEquals(200, response.statusCode());
-        assertEquals("payment", response.headers().firstValue("X-Upstream-Test").orElseThrow());
-        assertEquals(1, FORWARDED.size());
+        assertEquals("wallet", response.headers().firstValue("X-Upstream-Test").orElseThrow());
         assertEquals(path, FORWARDED.getFirst().path());
         assertTrue(authorization.equals(FORWARDED.getFirst().header("Authorization")));
     }
 
-    @Test void missingOrInsufficientCapabilitiesNeverReachPayment() throws Exception {
-        denied(create(null, "{}"), 401);
+    @Test void tokensWithoutACustomerRoleFromThePortalNeverReachTheWallet() throws Exception {
+        denied(transfer(null, "{}"), 401);
         for (var changes : List.<Map<String, Object>>of(Map.of("azp", "payflow-platform-console"),
-                Map.of("azp", "payflow-payment-service"), Map.of("scope", "payment.read"),
-                Map.of("scope", "payment.create.extra"), Map.of("resource_access", Map.of()),
-                Map.of("resource_access", Map.of("payflow-merchant-api", Map.of("roles", List.of("merchant-admin")))),
-                Map.of("resource_access", Map.of("payflow-payment-api", Map.of("roles", List.of("platform-admin")))))) {
+                Map.of("realm_access", Map.of("roles", List.of())),
+                Map.of("realm_access", Map.of("roles", List.of("SUPPORT"))))) {
             var claims = claims(); claims.putAll(changes);
-            denied(create("Bearer " + token(claims, KEY), "{}"), 403);
+            denied(transfer("Bearer " + token(claims, KEY), "{}"), 403);
         }
-        var createOnly = claims(); createOnly.put("scope", "payment.create");
-        denied(request("GET", "/api/v1/payments/" + UUID.randomUUID(), "Bearer " + token(createOnly, KEY)), 403);
-    }
-
-    @ParameterizedTest @ValueSource(strings = {"POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
-    void retrievalRejectsOtherMethodsBeforeUpstream(String method) throws Exception {
-        assertEquals(403, request(method, "/api/v1/payments/" + UUID.randomUUID(),
-                "Bearer " + token(claims(), KEY)).statusCode());
-        assertTrue(FORWARDED.isEmpty());
     }
 
     @ParameterizedTest @ValueSource(ints = {400, 401, 403, 404, 409, 500, 503})
-    void preservesPaymentRejectionsAndFailuresWithoutRetry(int status) throws Exception {
+    void preservesWalletRejectionsAndFailuresWithoutRetry(int status) throws Exception {
         upstreamStatus = status;
-        var response = create("Bearer " + token(claims(), KEY), "{}");
+        var response = transfer("Bearer " + token(claims(), KEY), "{}");
         assertEquals(status, response.statusCode());
-        assertEquals("{\"source\":\"payment\"}", response.body());
+        assertEquals("{\"source\":\"wallet\"}", response.body());
         assertEquals(1, FORWARDED.size());
     }
 
     @Test void upstreamReadTimeoutIsBoundedAndPostIsNotRetried() throws Exception {
         upstreamDelay = 1500;
         long started = System.nanoTime();
-        var response = create("Bearer " + token(claims(), KEY), "{}");
+        var response = transfer("Bearer " + token(claims(), KEY), "{}");
         assertEquals(504, response.statusCode());
-        assertEquals("Payment service timed out", json.readTree(response.body()).get("message").asString());
+        assertEquals("Wallet service timed out", json.readTree(response.body()).get("message").asString());
         assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(3)) < 0);
         assertEquals(1, FORWARDED.size());
     }
 
     @Test void droppedConnectionReturnsSanitizedBadGatewayWithoutPostRetry() throws Exception {
         dropConnection = true;
-        var response = create("Bearer " + token(claims(), KEY), "{}");
+        var response = transfer("Bearer " + token(claims(), KEY), "{}");
         assertEquals(502, response.statusCode());
-        assertEquals("Payment service unavailable", json.readTree(response.body()).get("message").asString());
+        assertEquals("Wallet service unavailable", json.readTree(response.body()).get("message").asString());
         assertFalse(response.body().contains("127.0.0.1"));
         assertEquals(1, FORWARDED.size());
     }
 
     @Test void upstreamRedirectIsReturnedWithoutFollowingIt() throws Exception {
         upstreamStatus = 302;
-        assertEquals(302, create("Bearer " + token(claims(), KEY), "{}").statusCode());
+        assertEquals(302, transfer("Bearer " + token(claims(), KEY), "{}").statusCode());
         assertEquals(1, FORWARDED.size());
     }
 }
