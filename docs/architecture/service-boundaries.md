@@ -1,23 +1,17 @@
 # Service and data ownership
 
-| Component | Ownership | Integration |
+| Component | Owns | Talks to |
 |---|---|---|
-| API Gateway | Exact routing, JWT boundary, optional distributed limits | Existing merchant APIs, consumer wallet resources under `/api/v1`, and privileged wallet routes under `/api/v1/platform/**` |
-| Merchant | Existing merchant catalog, membership, webhook configuration | Internal resolver and configuration events |
-| Payment | Existing merchant payment requests, idempotency, result state | `payment-events`, `payment-processed` |
-| Processor | Existing simulated processing results and outbox | Independent consumer group |
-| Ledger | Existing merchant capture journals / clearing and payable entries | Idempotent processed-event consumer |
-| Notification | Existing durable merchant webhooks, retry and security controls | Existing processed/config event consumers |
-| Wallet (new) | Customers, wallets, internal books, funding, transfers, Guardian, inbox | Own PostgreSQL, Redis, provider adapter, wallet outbox |
+| API gateway | Routing, token check, rate limits, correlation IDs | Wallet service (`/api/v1/**`), Redis |
+| Wallet service | Customers, wallets, ledger, funding, transfers, merchants, withdrawals, Guardian, inbox | Own PostgreSQL, Redis, payment provider adapter, wallet outbox, AI service |
+| AI service | Assistant prompts, help-text retrieval, eval set | LLM provider; wallet tools via the Java service only |
 | Keycloak | Passwords, roles, sessions, access tokens | Issuer/JWKS and PKCE |
 
-The wallet merchant directory is intentionally distinct from the legacy merchant
-catalog: a trusted MERCHANT principal registers its own provisioned wallet. No
-caller-supplied legacy merchant ID is accepted as proof of ownership. A future
-catalog mapping requires an authenticated integration and explicit migration;
-this implementation does not invent equivalence between the two identities.
+Merchants are wallets: an admin maps a merchant code to a customer's wallet, and
+customers pay that code. Platform roles (ADMIN, MERCHANT, SUPPORT) are honoured only
+in tokens issued to the portal client, so a service-account token can never act as
+an admin.
 
-Wallet accounting is not delegated across HTTP to the legacy Ledger. This avoids
-a distributed ACID assumption. External funding clearing and internal customer
-liabilities balance within the wallet books. Production bank reconciliation and
-merchant settlement are separate obligations, not implied by a wallet transfer.
+The AI service never sees the database. It asks the wallet to run a fixed set of
+read-only tools, and the wallet runs them as the signed-in customer, so the model
+can only read that customer's data and cannot move money.

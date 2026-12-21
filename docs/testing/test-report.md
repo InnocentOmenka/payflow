@@ -1,5 +1,11 @@
 # Verification report — 2026-11-19
 
+> **Current state (2026-12-21):** after the old payment services were removed,
+> `mvn -B -ntp verify` runs 126 Java tests (security 24, traffic 4, gateway 51,
+> wallet 47), the AI service 108 (1 skipped), all passing; the local end-to-end
+> smoke run passed 11/11 against realm `payflow`. The rest of this report is the
+> November record and still mentions the old services and `payflow2`.
+
 Environment: macOS ARM64, Java21.0.12, Maven3.9.16, Boot4.1.2 / Cloud2025.1.4.
 Docker Desktop29.7.2,8 allocated CPUs,8321798144 bytes allocated memory;
 Kubernetes1.36.1. Testcontainers used disposable PostgreSQL17, Redis7.4, Kafka and

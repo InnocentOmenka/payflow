@@ -15,7 +15,7 @@ does not expose a custom password/login endpoint or claim Redis-limited Keycloak
 
 Wallet enables limiting by default. Existing Gateway defaults off for compatibility;
 new local env template enables it with Redis6380. The local Kubernetes Gateway
-uses the independent `payflow2` Redis instance. Tests use real Redis and
+uses the local PayFlow Redis instance. Tests use real Redis and
 concurrent callers, including independent filters and forged forwarding headers.
 The bounded k6 rate-limit mode expects 200/429; 503 remains an error. An initial
 local run recorded seven 503 responses; the repeat after timeout/resource changes

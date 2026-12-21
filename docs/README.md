@@ -1,13 +1,12 @@
-# PayFlow backend documentation
+# PayFlow documentation
 
-PayFlow 2.0 extends the existing Java 21 / Spring Boot 4.1.2 / Spring Cloud
-2025.1.4 reactor. Existing merchant payment APIs remain supported. New customer
-consumer wallet APIs live under `/api/v1` and use a separate audience and local realm.
+PayFlow is a NGN wallet (Java 21, Spring Boot 4.1.2) behind an API gateway, with a
+Python AI assistant and a React app. Login uses the Keycloak realm `payflow`.
 
-Start with [architecture audit](architecture/architecture-audit.md),
-[system overview](architecture/system-overview.md), [API contract](api/api-reference.md),
-[runbook](operations/runbook.md), [test evidence](testing/test-report.md), and
-[implementation report](implementation/final-report.md).
+Start here: [system overview](architecture/system-overview.md),
+[service ownership](architecture/service-boundaries.md),
+[money and event flow](architecture/data-flow.md), [API](api/api-reference.md),
+[runbook](operations/runbook.md).
 
 Financial design: [wallet/ledger](fintech/wallet-ledger-design.md),
 [funding](fintech/paystack-integration.md), [reconciliation](fintech/reconciliation.md),
@@ -15,6 +14,9 @@ Financial design: [wallet/ledger](fintech/wallet-ledger-design.md),
 [Redis](distributed-systems/redis.md), [failure recovery](distributed-systems/failure-scenarios.md),
 [rate limiting](infrastructure/rate-limiting.md), [Kubernetes](infrastructure/kubernetes.md).
 
-Existing learning notes are historical deployment evidence, not instructions to
-recreate dependencies. No existing running realm, database or topic was modified
-by this implementation. New infrastructure files are opt-in, not automatically applied.
+History: PayFlow began as a merchant payment pipeline (payment, processor, ledger,
+notification and merchant services). The wallet replaced it and the old services
+were removed in December 2026; they remain in Git history. The
+[learning notes](learning-notes/README.md), [test report](testing/test-report.md) and
+[implementation reports](implementation/final-report.md) are kept as a record of
+that journey, so they still mention the old services and the `payflow2` name.

@@ -1,39 +1,35 @@
 # System overview
 
-The existing merchant payment lifecycle remains Gateway → Payment → Kafka →
-Processor → Kafka → Payment / Ledger / Notification. Merchant owns membership,
-authorization and webhook configuration. The Processor remains a simulator.
+PayFlow has two Java services, one Python service and a web app.
 
-The added wallet-service owns customer profiles, NGN wallets, internal accounting,
-funding, transfers, wallet merchant registration, withdrawals, Guardian decisions
-and customer notification inbox. Combining these financial aggregates is deliberate:
-a completed transfer changes both balances and balanced postings in one PostgreSQL
-transaction. The existing Ledger's merchant capture books remain independent.
-There is no synchronous cross-database balance update.
+- **API gateway** checks the access token, applies rate limits (per IP, then per
+  user), strips identity headers and forwards `/api/v1/**` to the wallet. It keeps
+  no state, so it can run as many copies as needed.
+- **Wallet service** owns customer profiles, NGN wallets, the double-entry ledger,
+  funding, transfers, merchant payments, withdrawals, Guardian risk decisions and the
+  notification inbox. Keeping these together is deliberate: a transfer changes both
+  balances and writes balanced ledger lines in one PostgreSQL transaction.
+- **AI service** answers customer questions. It retrieves help text and asks the
+  wallet to run read-only tools under the customer's own token.
+- **React app** logs in with Authorization Code + PKCE.
 
 ```mermaid
 flowchart LR
-  UI[Future PKCE client] --> KC[Keycloak payflow2 realm]
-  UI --> G[Existing API Gateway]
-  G --> P[Existing Payment lifecycle]
+  UI[React app] --> KC[Keycloak realm payflow]
+  UI --> G[API gateway]
   G --> W[Wallet service]
   W --> DB[(Wallet PostgreSQL)]
   W --> R[(Redis: rate limits and velocity)]
-  W --> A[Fake or Paystack test adapter]
+  W --> P[Fake or Paystack test adapter]
+  W --> AI[AI service] --> LLM[LLM provider]
   DB --> O[Ordered transactional outbox]
   O --> K[Kafka wallet events v1]
 ```
 
 Passwords belong only to Keycloak. A validated `(issuer, subject)` maps to one
-customer profile; email is profile/contact data, not an authorization identifier.
-The independent development realm avoids mutating the existing merchant realm.
-Wallet balances and ledger postings are authoritative in PostgreSQL; Redis loss
-must never create funds or bypass a required risk decision.
+customer profile; email is contact data, not an authorization identifier. Wallet
+balances and ledger postings are authoritative in PostgreSQL; losing Redis must
+never create funds or skip a required risk decision. The fake provider stores its
+simulated state in the wallet database; it is not a real provider.
 
-The wallet service now runs in the independent local `payflow2` namespace, with a
-separate PostgreSQL volume and Redis. The Gateway routes platform requests to its
-ClusterIP service. The existing merchant payment lifecycle remains separate.
-The fake provider persists its simulated state in the wallet database; it is not a
-real provider. See the [verification report](../implementation/final-report.md).
-
-See [wallet service packages](wallet-service-packages.md) for responsibilities and the refactoring review.
+See [wallet service packages](wallet-service-packages.md) for the code layout.
