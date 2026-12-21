@@ -1,0 +1,7 @@
+# PayFlow Keycloak theme handoff
+
+`payflow/` contains a login theme and email message overrides for Keycloak 26.8.2. The login theme inherits `keycloak.v2` templates, forms, validation, required actions and password visibility controls; it overrides styling and selected English text. The email theme inherits the built-in email templates and overrides reset and verification messages. No authentication logic or password handling is implemented in the frontend.
+
+The local container image was observed as `quay.io/keycloak/keycloak:26.8.2` and the frontend is configured for the `payflow2` realm. The live realm settings, deployment image and theme availability may differ from repository files and must be confirmed by the identity owner. The theme has not been mounted, selected, rendered or tested in Keycloak. Coordinate packaging and selection of the login and email theme with the identity/deployment owner; do not overwrite realm or deployment configuration from the frontend.
+
+Before release, verify every inherited login, registration, password reset, email verification, required-action and error page at desktop/mobile widths, including keyboard and screen-reader behavior. Confirm registration and recovery settings, SMTP delivery, actual reset and verification links, localization and session handling in the active realm. No recovery or email verification delivery has been tested. Recheck inheritance against the exact server version on upgrades.

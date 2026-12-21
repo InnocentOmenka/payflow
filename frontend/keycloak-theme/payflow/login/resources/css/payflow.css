@@ -1,0 +1,11 @@
+:root { --keycloak-card-top-color: #1d4ed8; }
+.login-pf body { background: #f8fafc; color: #0f172a; }
+.pf-v5-c-login__container { max-width: 100%; }
+div.kc-logo-text { background: none; width: auto; height: auto; color: #1d4ed8; font-size: 2rem; font-weight: 750; letter-spacing: -0.04em; text-align: center; }
+div.kc-logo-text::before { content: 'PayFlow'; }
+.pf-v5-c-login__main { border-radius: 1rem; overflow: hidden; box-shadow: 0 12px 35px rgba(15, 23, 42, .08); }
+.pf-v5-c-login__main-header { border-top: 4px solid #1d4ed8; }
+.pf-v5-c-button.pf-m-primary { background-color: #1d4ed8; }
+.pf-v5-c-button.pf-m-primary:hover { background-color: #1e40af; }
+a { color: #1d4ed8; }
+@media (max-width: 600px) { .pf-v5-c-login__container { grid-template-columns: minmax(0, 1fr); padding-inline: 1rem; } }
